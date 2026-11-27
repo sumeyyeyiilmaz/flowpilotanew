@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DemoState, Sprint, SprintStatus } from "../domain/types";
-import { agileReducer, sprintStartBlocker } from "./agile-reducer";
+import type { DemoState, Sprint, SprintStatus, WorkItem } from "../domain/types";
+import { agileReducer, sprintStartBlocker, workItemDeleteBlocker, type WorkItemChanges } from "./agile-reducer";
 import type { ActionMeta } from "./reducer";
 import { createSeedState } from "./seed";
 
@@ -62,5 +62,91 @@ describe("BR-4 — bir projede en fazla bir aktif sprint", () => {
     expect(next).toBe(state);
     expect(sprint(next, id).status).toBe(status);
     expect(sprintStartBlocker(state, sprint(state, id))).not.toBeNull();
+  });
+});
+
+const item = (s: DemoState, id: string): WorkItem => {
+  const found = s.workItems.find((w) => w.id === id);
+  if (!found) throw new Error(`seed'de ${id} yok`);
+  return found;
+};
+
+const update = (s: DemoState, workItemId: string, changes: WorkItemChanges) =>
+  agileReducer(s, { type: "workItem/update", meta, workItemId, changes });
+
+const remove = (s: DemoState, workItemId: string) => agileReducer(s, { type: "workItem/delete", meta, workItemId });
+
+// Seed: pbi-001 tamamlanmış spr-001'de (Story, 5 SP). pbi-006, spr-002'nin kapanış özetinde
+// (carriedOverItemIds) ve şimdi Product Backlog'da. pbi-013 hiçbir sprint geçmişinde olmayan backlog işi.
+describe("BR-6 — tamamlanmış sprintteki işler kilitlidir", () => {
+  // prj-101'e (req-001 → tlp-001) ait, hiçbir işe bağlı olmayan bir hata kaydı: bağlantı yalnızca
+  // kilit nedeniyle reddedilebilsin (BR-3'ün proje/tekillik kuralları sağlanmış olsun).
+  const withFreeDefect = (s: DemoState): DemoState => ({
+    ...s,
+    defects: [
+      ...s.defects,
+      { id: "bug-test", code: "BUG-900", title: "Test hata kaydı", severity: "Orta", status: "Açık", requirementId: "req-001", createdAt: meta.now },
+    ],
+  });
+
+  const lockedChanges: [string, WorkItemChanges][] = [
+    ["tür", { type: "Görev" }],
+    ["Story Point", { storyPoints: 8 }],
+    ["tahmini efor", { estimateHours: 4 }],
+    ["hata bağlantısı", { type: "Hata", defectId: "bug-test" }],
+  ];
+
+  it.each(lockedChanges)("AC-8: tamamlanmış sprintteki işte %s değişikliği reddedilir", (_label, changes) => {
+    const state = withFreeDefect(createSeedState());
+
+    const next = update(state, "pbi-001", changes);
+
+    expect(item(next, "pbi-001")).toEqual(item(state, "pbi-001"));
+  });
+
+  it.each(lockedChanges)("AC-8 (kontrol): sprint tamamlanmamışken aynı %s değişikliği kabul edilir", (_label, changes) => {
+    // Reddin nedeninin kilit olduğunu kanıtlar: aynı değişiklik kilitsiz işte geçerlidir.
+    const state = withSprintStatus(withFreeDefect(createSeedState()), "spr-001", "Planlandı");
+
+    const next = update(state, "pbi-001", changes);
+
+    expect(item(next, "pbi-001")).not.toEqual(item(state, "pbi-001"));
+  });
+
+  it("AC-8: tamamlanmış sprintteki işin başlığı ve açıklaması değiştirilebilir", () => {
+    const state = createSeedState();
+
+    const next = update(state, "pbi-001", { title: "Yeni başlık", description: "Yeni açıklama" });
+
+    expect(item(next, "pbi-001")).toMatchObject({ title: "Yeni başlık", description: "Yeni açıklama", storyPoints: 5, type: "Story" });
+  });
+
+  it("AC-9: tamamlanmış sprintteki iş silinemez ve kullanıcıya neden gösterilir", () => {
+    const state = createSeedState();
+
+    const next = remove(state, "pbi-001");
+
+    expect(next).toBe(state);
+    expect(workItemDeleteBlocker(state, item(state, "pbi-001"))).toBeTruthy();
+  });
+
+  it("AC-9: kapanış özetinde yer alıp backlog'a dönmüş iş silinemez ve neden sprinti adlandırır", () => {
+    const state = createSeedState();
+    expect(item(state, "pbi-006").sprintId).toBeNull();
+
+    const next = remove(state, "pbi-006");
+
+    expect(next).toBe(state);
+    expect(workItemDeleteBlocker(state, item(state, "pbi-006"))).toContain("SPR-002");
+  });
+
+  it("AC-10: hiçbir sprint geçmişinde olmayan backlog işi silinebilir", () => {
+    const state = createSeedState();
+    expect(workItemDeleteBlocker(state, item(state, "pbi-013"))).toBeNull();
+
+    const next = remove(state, "pbi-013");
+
+    expect(next.workItems.some((w) => w.id === "pbi-013")).toBe(false);
+    expect(next.workItems).toHaveLength(state.workItems.length - 1);
   });
 });
