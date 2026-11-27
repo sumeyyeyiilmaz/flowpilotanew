@@ -121,6 +121,25 @@ describe("BR-6 — tamamlanmış sprintteki işler kilitlidir", () => {
     expect(item(next, "pbi-001")).toMatchObject({ title: "Yeni başlık", description: "Yeni açıklama", storyPoints: 5, type: "Story" });
   });
 
+  // pbi-008: "Hata" türü, bug-001'e bağlı, spr-003'te. Tür değişmeden yalnızca hata bağlantısı
+  // değiştirilir; böylece kilidin `defectId` dalı tek başına sınanır.
+  it("AC-8: tamamlanmış sprintteki Hata işinin yalnızca hata bağlantısı değişikliği reddedilir", () => {
+    const state = withSprintStatus(withFreeDefect(createSeedState()), "spr-003", "Tamamlandı");
+    expect(item(state, "pbi-008")).toMatchObject({ type: "Hata", defectId: "bug-001" });
+
+    const next = update(state, "pbi-008", { defectId: "bug-test" });
+
+    expect(item(next, "pbi-008")).toEqual(item(state, "pbi-008"));
+  });
+
+  it("AC-8 (kontrol): sprint aktifken Hata işinin yalnızca hata bağlantısı değişikliği kabul edilir", () => {
+    const state = withFreeDefect(createSeedState()); // spr-003 Aktif
+
+    const next = update(state, "pbi-008", { defectId: "bug-test" });
+
+    expect(item(next, "pbi-008").defectId).toBe("bug-test");
+  });
+
   it("AC-9: tamamlanmış sprintteki iş silinemez ve kullanıcıya neden gösterilir", () => {
     const state = createSeedState();
 
