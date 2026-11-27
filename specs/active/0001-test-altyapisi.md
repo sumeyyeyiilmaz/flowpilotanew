@@ -1,6 +1,6 @@
 # Spec 0001 — Test altyapısı ve ilk reducer testleri (BR-4, BR-6)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0001-plan.md`
 - Self-critique: done
