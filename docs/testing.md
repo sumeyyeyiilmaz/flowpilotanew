@@ -22,11 +22,18 @@
   ister ve `afterEach(cleanup)` çağırır. Testler `vitest`'ten açıkça import eder (globals yok).
 - Test verisi: `createSeedState()` + test içinde küçük değişiklik; seed dosyaları testler için
   değiştirilmez.
-- **Determinizm (bu stack'te nasıl):** `TZ=Europe/Istanbul` `vitest.config.mts` içinde
-  sabitlenir (komut ortamına güvenilmez; `TZ=UTC ./scripts/check` de yeşil olmalı), `tr-TR`
-  `lib/format.ts`'te sabit; saat `vi.useFakeTimers()` + `vi.setSystemTime(...)` ile sabit; veri sabit
-  seed'den (`createSeedState()`); `localStorage` her testten önce temizlenir; jsdom'da animasyon
-  yok, Tailwind `motion-reduce` için `prefers-reduced-motion: reduce` eşleşmesi taklit edilir.
+- **Determinizm (bu stack'te nasıl).** Uygulanmış olanlar:
+  - `TZ=Europe/Istanbul` `vitest.config.mts` içinde sabitlenir (komut ortamına güvenilmez;
+    `TZ=UTC ./scripts/check` de yeşil olmalı); `tr-TR` `lib/format.ts`'te sabit.
+  - Veri sabit seed'den (`createSeedState()`; her çağrı bağımsız kopya).
+  
+  Henüz ortak kurulum (`setupFiles`) **yok**; ihtiyaç duyan test bunu kendisi yapar — ilk
+  ihtiyaç duyan spec ortak bir setup dosyasına taşıyabilir:
+  - Şimdiki zamana bağlı test saati sabitler: `vi.useFakeTimers()` + `vi.setSystemTime(...)`,
+    `afterEach`'te `vi.useRealTimers()`.
+  - `localStorage` kullanan test onu `beforeEach`'te temizler (Resource hygiene kural 5).
+  - Animasyonlu/`motion-reduce` kullanan bileşen testi `window.matchMedia`'yı
+    `prefers-reduced-motion: reduce` dönecek şekilde taklit eder.
 
 ## What must be tested
 - Her yeni veya değişen iş kuralı (BR-n, `docs/domain.md`) birim testiyle gelir. Mevcut kurallar
