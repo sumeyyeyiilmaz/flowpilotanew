@@ -1,7 +1,7 @@
 # Testing
 
-> Bootstrap 2026-11-27'de dolduruldu. **Durum:** depoda henüz test yok; test altyapısı ilk spec
-> ile kurulur (aşağıda). O zamana kadar kanıt = lint + tip kontrolü + build.
+> Bootstrap 2026-11-27'de dolduruldu. **Durum:** test altyapısı spec 0001 ile kuruldu
+> (Vitest + Testing Library + jsdom); testler `scripts/check`'in `test [fast]` adımında koşar.
 
 ## The contract
 - Every acceptance criterion maps to at least one test (criterion ↔ test map lives in the plan).
@@ -15,11 +15,16 @@
   eylemler, salt okunur görünümler, boş durumlar.
 - **e2e:** yok (bilinçli karar, bootstrap 2026-11-27). Kritik bir yolculuk çıkarsa ADR ile
   eklenir; o zaman yolculuklar ve bütçe burada adlandırılır.
-- Yerleşim: test, test edilen dosyanın yanında `<ad>.test.ts` / `<ad>.test.tsx`.
-- Kurulum ilk spec'tedir ("Test altyapısı: Vitest + Testing Library + ilk reducer testleri");
-  o zamana kadar `scripts/check.conf`'taki `test` adımı yorum satırıdır.
-- **Determinizm (bu stack'te nasıl):** `TZ=Europe/Istanbul` ve `tr-TR` sabit (check adımında ve
-  Vitest kurulumunda); saat `vi.useFakeTimers()` + `vi.setSystemTime(...)` ile sabit; veri sabit
+- Yerleşim: test, test edilen dosyanın yanında `<ad>.test.ts` / `<ad>.test.tsx`. Seçici
+  `src/**/*.test.{ts,tsx}` (`vitest.config.mts`); yeni test dosyası otomatik olarak check'e girer.
+- Komut: `npm test` (= `vitest run`, watch yok). Tek test yazarken: `npx vitest run <yol>`.
+- Ortam: varsayılan `node`; bileşen testi dosyası ilk satırında `// @vitest-environment jsdom`
+  ister ve `afterEach(cleanup)` çağırır. Testler `vitest`'ten açıkça import eder (globals yok).
+- Test verisi: `createSeedState()` + test içinde küçük değişiklik; seed dosyaları testler için
+  değiştirilmez.
+- **Determinizm (bu stack'te nasıl):** `TZ=Europe/Istanbul` `vitest.config.mts` içinde
+  sabitlenir (komut ortamına güvenilmez; `TZ=UTC ./scripts/check` de yeşil olmalı), `tr-TR`
+  `lib/format.ts`'te sabit; saat `vi.useFakeTimers()` + `vi.setSystemTime(...)` ile sabit; veri sabit
   seed'den (`createSeedState()`); `localStorage` her testten önce temizlenir; jsdom'da animasyon
   yok, Tailwind `motion-reduce` için `prefers-reduced-motion: reduce` eşleşmesi taklit edilir.
 

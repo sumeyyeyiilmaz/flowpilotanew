@@ -61,4 +61,5 @@
 ## Enforced by tooling
 - TypeScript `strict` (`tsc --noEmit`, check `typecheck` adımı).
 - ESLint `next/core-web-vitals` + `next/typescript` (check `lint` adımı).
+- Birim + bileşen testleri: Vitest (check `test` adımı, fast + full) — `docs/testing.md`.
 - `next build` (check `build` adımı, yalnızca full).
