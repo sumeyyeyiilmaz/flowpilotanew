@@ -1,6 +1,6 @@
 # Spec 0001 — Test altyapısı ve ilk reducer testleri (BR-4, BR-6)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0001-plan.md`
 - Self-critique: done
@@ -54,42 +54,42 @@ none — no user interface
 
 ## Acceptance criteria
 
-- [ ] AC-1 — `./scripts/check` ve `./scripts/check --fast` test adımını çalıştırır ve testler
+- [x] AC-1 — `./scripts/check` ve `./scripts/check --fast` test adımını çalıştırır ve testler
   geçtiğinde yeşildir; bilerek başarısız yapılan bir test her iki profili kırmızıya çevirir
   (VERIFY'da geçici bozma ile gösterilir, geri alınır; bozuk test asla commit'lenmez).
-- [ ] AC-2 — Testler, çalıştıran ortamın saat dilimi farklı olsa da (ör. `TZ=UTC` ile check)
+- [x] AC-2 — Testler, çalıştıran ortamın saat dilimi farklı olsa da (ör. `TZ=UTC` ile check)
   aynı sonucu verir; tarih biçimlendirmesi Europe/Istanbul ve `tr-TR` ile yapılır. Saat dilimini
   test kurulumunun kendisi sabitler; yalnızca check komutundaki ortam değişkenine güvenilmez.
-- [ ] AC-3 — Residue testi her iki profilde temizdir ve test adımının raporladığı test sayısı
+- [x] AC-3 — Residue testi her iki profilde temizdir ve test adımının raporladığı test sayısı
   sıfırdan büyüktür ve iki profilde aynıdır (sessizce sıfır test koşmaz).
-- [ ] AC-4 — Bileşen testi katmanı çalışır: en az bir **mevcut** React bileşeni (yeni bileşen
+- [x] AC-4 — Bileşen testi katmanı çalışır: en az bir **mevcut** React bileşeni (yeni bileşen
   yazılmaz; hangisi olduğunu plan seçer) DOM ortamında render edilip kullanıcıya görünen metni
   üzerinden doğrulanır ve bu test check içinde koşar.
-- [ ] AC-5 — (BR-4) Projesinde aktif sprint olmayan "Planlandı" durumundaki sprint başlatılınca
+- [x] AC-5 — (BR-4) Projesinde aktif sprint olmayan "Planlandı" durumundaki sprint başlatılınca
   durumu "Aktif" olur.
-- [ ] AC-6 — (BR-4) Projesinde zaten aktif sprint varken aynı projenin planlanan sprinti
+- [x] AC-6 — (BR-4) Projesinde zaten aktif sprint varken aynı projenin planlanan sprinti
   başlatılamaz: durum değişmez ve kullanıcıya gösterilen neden mevcut aktif sprintin kodunu içerir.
-- [ ] AC-7 — (BR-4) Başka bir projedeki aktif sprint engel değildir; "Aktif" veya "Tamamlandı"
+- [x] AC-7 — (BR-4) Başka bir projedeki aktif sprint engel değildir; "Aktif" veya "Tamamlandı"
   durumundaki bir sprint ise başlatılamaz ve durumu değişmez.
-- [ ] AC-8 — (BR-6) Tamamlanmış sprintteki bir işte tür, Story Point, tahmini efor veya hata
+- [x] AC-8 — (BR-6) Tamamlanmış sprintteki bir işte tür, Story Point, tahmini efor veya hata
   bağlantısı değişikliği reddedilir (iş değişmez); aynı işin başlığı ve açıklaması değiştirilebilir.
-- [ ] AC-9 — (BR-6) Tamamlanmış sprintteki iş silinemez; tamamlanmış bir sprintin kapanış
+- [x] AC-9 — (BR-6) Tamamlanmış sprintteki iş silinemez; tamamlanmış bir sprintin kapanış
   özetinde yer alıp sonradan Product Backlog'a dönmüş iş de silinemez; her iki durumda kullanıcıya
   gösterilecek bir neden vardır.
-- [ ] AC-10 — (BR-6, sınır) Hiçbir sprint geçmişinde yer almayan Product Backlog işi silinebilir.
+- [x] AC-10 — (BR-6, sınır) Hiçbir sprint geçmişinde yer almayan Product Backlog işi silinebilir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (self-critique folded in before approval) |
+| Fix rounds | 1 |
+| Review findings: real / noise / deferred | 2 / 0 / 0 (F-1 Medium, F-2 Low) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | — (not yet released; demo MVP) |
