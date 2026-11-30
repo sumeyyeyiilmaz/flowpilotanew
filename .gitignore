@@ -48,3 +48,7 @@ Thumbs.db
 !.env.example
 # Claude Code personal settings (shared settings.json IS committed after init)
 .claude/settings.local.json
+
+# .NET backend (spec 0002)
+backend/**/bin/
+backend/**/obj/

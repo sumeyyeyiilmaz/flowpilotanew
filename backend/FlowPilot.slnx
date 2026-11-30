@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FlowPilot.Api/FlowPilot.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FlowPilot.UnitTests/FlowPilot.UnitTests.csproj" />
+    <Project Path="tests/FlowPilot.IntegrationTests/FlowPilot.IntegrationTests.csproj" />
+  </Folder>
+</Solution>
