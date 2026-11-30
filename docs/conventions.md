@@ -16,6 +16,8 @@
 ## Language & framework versions
 - Node 24, npm 11, Next.js 16.4.5, React 19.3.0, TypeScript 5 (`strict`), Tailwind 4, ESLint 9 —
   ayrıntı `docs/architecture.md` (Stack). `next`, `react`, `react-dom` tam sürümle sabitli.
+- Backend: .NET 10, C# (nullable açık, uyarılar hata), EF Core + Npgsql, PostgreSQL (ADR 0001).
+  C# adlandırma, hata yönetimi ve veri kuralları backend iskeleti (spec 0002) ile buraya eklenir.
 
 ## Naming
 - Dosyalar kebab-case (`backlog-panel.tsx`); React bileşenleri PascalCase; hook'lar `use…`.

@@ -12,6 +12,12 @@ modüler monolit**tir: rotalar ince, ekranlar özellik modüllerinde, mantık `l
 nedeni: demo MVP için en az hareketli parça; `lib/demo` sınırı, ileride bir sunucu veri
 katmanının yerine geçebileceği tek nokta olarak tutulur.
 
+**Backend (karar: [ADR 0001](decisions/0001-backend-mimarisi.md), 2026-11-30).** Aynı repoda
+`backend/` altında **.NET 10 ASP.NET Core Minimal API + EF Core (Npgsql) + PostgreSQL** ile bir
+**modüler monolit** kurulur. Durum: iskelet spec 0002 ile kurulacak; o zamana kadar ve her modül
+kendi spec'iyle API'ye geçene kadar frontend `localStorage` ile çalışır (aşamalı geçiş). Geçiş
+süresince iş kurallarının iki kopyası vardır; sunucudaki yetkili kaynaktır.
+
 **Stack (onaylı, bootstrap 2026-11-27).**
 
 | Katman | Sürüm / araç |
@@ -21,8 +27,10 @@ katmanının yerine geçebileceği tek nokta olarak tutulur.
 | UI | **React 19.3.0**, Tailwind CSS 4 (Turbopack loader), shadcn/ui + Radix, lucide-react |
 | Dil | **TypeScript 5**, `strict`, alias `@/*` → `src/*` |
 | Kalite | ESLint 9 (`next/core-web-vitals` + `next/typescript`), `next typegen` + `tsc --noEmit` |
-| Test | Vitest + Testing Library + jsdom (ilk spec ile kurulacak — `docs/testing.md`) |
-| Veri | Tarayıcı `localStorage`; sunucu / veritabanı / dış servis yok |
+| Test | Vitest + Testing Library + jsdom (spec 0001 — `docs/testing.md`) |
+| Veri | Tarayıcı `localStorage` (modüller API'ye geçene kadar) |
+| Backend | **.NET 10** (LTS), ASP.NET Core Minimal API, EF Core + Npgsql — `backend/` (ADR 0001; spec 0002 ile) |
+| Veritabanı | **PostgreSQL** — şema EF Core migration'larıyla; yerelde kurulu, CI'da `services: postgres` |
 
 ## Modules / components and ownership
 
@@ -67,9 +75,21 @@ app/ (rotalar, ince) → components/<özellik> → lib/demo (store, reducer, sel
 Bu kurallar şimdilik review ile uygulanır; ESLint `no-restricted-imports` ile otomatikleştirme
 `specs/backlog.md`'de.
 
+### Backend modülleri ve sınırları (ADR 0001)
+
+- Tek dağıtım birimi, tek veritabanı. Modüller ekran gruplarına karşılık gelir: **Projeler**,
+  **Talepler**, **Analiz/Gereksinim**, **Agile** (backlog, sprint, Kanban, Daily Scrum, metrikler),
+  **Test/Hata**. Her modül `backend/` içinde kendi klasöründe; kesin yerleşim spec 0002'de.
+7. Her modül yalnızca kendi tablolarına yazar ve okur; başka modülün verisine yalnızca o modülün
+   açık arayüzü üzerinden erişir — başka modülün EF varlıklarına veya tablolarına doğrudan asla.
+8. İş kuralları (BR-1…BR-9) sunucuda alan katmanında uygulanır; HTTP uç noktaları ince kalır
+   (doğrulama + çağrı + yanıt), kural içermez.
+9. Frontend backend'e yalnızca HTTP API üzerinden erişir; ortak kod veya ortak veritabanı erişimi yoktur.
+
 ## Deliberately out of scope
 
-- Sunucu tarafı kalıcı veri, API, veritabanı, kimlik doğrulama ve yetkilendirme.
+- Kimlik doğrulama ve yetkilendirme; API'nin yerel/geliştirme ortamı dışına kurulması
+  (ADR 0001, madde 5 — önce kimlik doğrulama ADR'si).
 - Dış entegrasyonlar.
 - Cihazlar/tarayıcılar arası veri paylaşımı; çoklu sekmede eşzamanlı düzenleme çatışma çözümü
   (son yazan kazanır).

@@ -13,6 +13,10 @@
   migration, `format.ts`).
 - **Bileşen (UI kriterleri):** Vitest + Testing Library + jsdom — form hata mesajları, devre dışı
   eylemler, salt okunur görünümler, boş durumlar.
+- **Backend (ADR 0001, madde 6; kurulum spec 0002):** saf iş kuralı testleri veritabanısız ve
+  hızlı profilde; veritabanı/HTTP entegrasyon testleri **gerçek PostgreSQL**'e karşı ve yalnızca
+  tam profilde. Her koşu kendi geçici veritabanını oluşturur ve siler (Resource hygiene kural 5).
+  EF Core InMemory/SQLite ile "veritabanı testi" yazılmaz.
 - **e2e:** yok (bilinçli karar, bootstrap 2026-11-27). Kritik bir yolculuk çıkarsa ADR ile
   eklenir; o zaman yolculuklar ve bütçe burada adlandırılır.
 - Yerleşim: test, test edilen dosyanın yanında `<ad>.test.ts` / `<ad>.test.tsx`. Seçici

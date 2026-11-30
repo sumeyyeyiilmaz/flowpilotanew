@@ -7,11 +7,12 @@
 **Ürün.** FlowPilot, Agile odaklı bir proje yönetim sistemidir: **Proje → Talep → Analiz →
 Gereksinim → Sprint işi** zincirini izlenebilir tutar; teslimatı Product Backlog, sprint planlama,
 Kanban, Daily Scrum, Burndown ve Velocity ile yönetir.
-**Durum:** demo MVP (v0.1.0) — sentetik veri, yalnızca tarayıcıda (`localStorage`); sunucu,
-veritabanı, kimlik doğrulama yok. Sunucu tarafı ileride; geldiğinde bu dosya ve
-`docs/security.md` bir ADR ile güncellenir.
-**Sıradaki hedef:** zincirin kalan halkaları — Test Senaryosu, Test Sonucu, Hata Kaydı ekranları
-(veri modeli hazır).
+**Durum:** demo MVP (v0.1.0) — sentetik veri, yalnızca tarayıcıda (`localStorage`); kimlik
+doğrulama yok. **Backend kararı verildi** ([ADR 0001](decisions/0001-backend-mimarisi.md)):
+.NET 10 modüler monolit + PostgreSQL; iş kuralları sunucuda yetkili kaynak olur, frontend
+modül modül API'ye geçer. Veri sentetik kalır.
+**Sıradaki hedef:** backend iskeleti (spec 0002), ardından modüllerin API'ye geçişi; sonra zincirin
+kalan halkaları — Test Senaryosu, Test Sonucu, Hata Kaydı ekranları.
 
 ## Ubiquitous language
 <!-- Ekranda Türkçe terim, kodda İngilizce tip adı. Aynı kelime her yerde aynı anlam. -->
@@ -72,5 +73,8 @@ veritabanı, kimlik doğrulama yok. Sunucu tarafı ileride; geldiğinde bu dosya
 - **Veri saklama ve şema geçişi** — `src/lib/demo/storage.ts`, `migrations.ts`, `validation.ts`,
   yedekleme ve kurtarma (BR-9). Sunucu yok; tarayıcıdaki `localStorage` tek kopyadır, hatalı bir
   migration veya üzerine yazma veriyi geri dönüşsüz siler.
-- Kişisel veri, ödeme, kimlik/yetki: **yok** (sentetik veri, oturum yok). Gerçek veri veya sunucu
-  tarafı geldiğinde "Kişisel veri" buraya eklenir (ADR ile).
+- **Veritabanı şeması ve migration'lar** — `backend/` altındaki EF Core migration'ları, şema ve
+  veri taşıma kodu (ADR 0001, madde 7). Sunucudaki veri kalıcıdır; hatalı bir migration veya
+  geri dönüşsüz şema değişikliği veriyi siler.
+- Kişisel veri, ödeme, kimlik/yetki: **yok** (sentetik veri, oturum yok). Kimlik doğrulama veya
+  gerçek veri geldiğinde "Kişisel veri" buraya eklenir (ADR 0001, madde 5 — ayrı ADR ile).
