@@ -9,6 +9,8 @@
 - **Bağlantı bilgisi gizlidir:** PostgreSQL parolası içeren bağlantı dizesi repoya girmez —
   `appsettings*.json` yalnızca parolasız yer tutucu taşır; değer ortam değişkeni veya .NET
   user-secrets ile verilir. Test koşuları geçici veritabanını ortam değişkeniyle alır.
+  Docker Compose parolası `.env`'de (git dışı); repoda yalnızca `.env.example` (ADR 0002).
+  PostgreSQL portu yalnızca `127.0.0.1`'e açılır.
 - **SQL yalnızca parametreli:** EF Core sorguları; ham SQL gerekirse yalnızca
   `FromSql`/`ExecuteSql` ile parametreli — string birleştirme veya `*Raw` + interpolasyon yasak.
 - **Girdi her uç noktada doğrulanır;** hatalar RFC 9457 ProblemDetails ile, Türkçe ve alan bazında

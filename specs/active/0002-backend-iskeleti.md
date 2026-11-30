@@ -48,8 +48,9 @@ none — no user interface
 - Seed yalnızca geliştirme ortamında yüklenir; testler kendi verisini kurar. Seed değerleri
   frontend seed'inden (`src/lib/demo/seed.ts`) alınır; frontend seed'i değişmez.
 - Frontend değişmez (Projeler ekranının API'ye geçişi bir sonraki spec).
-- PostgreSQL bu makineye kullanıcı tarafından kurulur (sürüm ≥ 17); kurulmamışsa tam profilin
-  nerede koşacağı PLAN'da R-13 ile karara bağlanır. CI'da `services: postgres`.
+- PostgreSQL 17 yerelde repo kökündeki `compose.yaml` servisinden gelir (ADR 0002; revize
+  2026-11-30, Sümeyye Yılmaz — önceki hali "yerel kurulum"); check onu başlatmaz, yalnızca hazır
+  olduğunu `requires` ile denetler. CI'da `services: postgres`.
 - Tarihler veritabanında `timestamptz` (UTC); API'de JavaScript `toISOString()` çıktısıyla birebir
   aynı biçimde: `yyyy-MM-ddTHH:mm:ss.fffZ` (ör. `2026-08-04T00:00:00.000Z`).
 - Migration ve seed yalnızca Development ortamında uygulama açılışında otomatik uygulanır (önce
@@ -62,7 +63,8 @@ none — no user interface
 - Split: proposed (a) altyapı + sağlık, (b) Projeler okuma; kept as one — Sümeyye Yılmaz,
   2026-11-30, iskelet gerçek bir uç nokta olmadan kanıtlanamaz.
 - Kapsam dışı: diğer modüller (Talepler, Analiz/Gereksinim, Agile, Test/Hata), yazma işlemleri,
-  sayfalama/filtreleme, kimlik doğrulama, dağıtım (deploy), Docker, OpenAPI arayüzü.
+  sayfalama/filtreleme, kimlik doğrulama, dağıtım (deploy), backend/frontend'in konteynerde
+  çalışması (spec 0003), OpenAPI arayüzü.
 
 ## Acceptance criteria
 

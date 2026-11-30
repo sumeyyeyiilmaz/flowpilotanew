@@ -30,7 +30,8 @@ süresince iş kurallarının iki kopyası vardır; sunucudaki yetkili kaynaktı
 | Test | Vitest + Testing Library + jsdom (spec 0001 — `docs/testing.md`) |
 | Veri | Tarayıcı `localStorage` (modüller API'ye geçene kadar) |
 | Backend | **.NET 10** (LTS), ASP.NET Core Minimal API, EF Core + Npgsql — `backend/` (ADR 0001; spec 0002 ile) |
-| Veritabanı | **PostgreSQL** — şema EF Core migration'larıyla; yerelde kurulu, CI'da `services: postgres` |
+| Veritabanı | **PostgreSQL 17** — şema EF Core migration'larıyla; yerelde `compose.yaml` (Docker, ADR 0002), CI'da `services: postgres` |
+| Yerel ortam | **Docker Compose** (`compose.yaml`, `.env` git dışı / `.env.example`) — şimdilik yalnızca PostgreSQL; backend + frontend konteynerleri spec 0003 |
 
 ## Modules / components and ownership
 
