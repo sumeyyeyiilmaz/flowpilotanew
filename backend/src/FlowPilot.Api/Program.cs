@@ -6,7 +6,8 @@ using Npgsql;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
-builder.Services.AddHealthChecks();
+// Sağlık: veritabanına bağlanılabiliyor mu (AC-1). Yanıt gövdesi yalnızca "Healthy"/"Unhealthy".
+builder.Services.AddHealthChecks().AddDbContextCheck<FlowPilotDbContext>("database");
 // Bağlantı dizesi çalışma anında okunur: testler ve ortam değişkenleri yapılandırmayı sonradan ekler.
 builder.Services.AddDbContext<FlowPilotDbContext>((services, options) =>
     options.UseNpgsql(BuildConnectionString(services.GetRequiredService<IConfiguration>())));
