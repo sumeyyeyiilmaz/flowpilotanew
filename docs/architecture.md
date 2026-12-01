@@ -82,6 +82,12 @@ Bu kurallar şimdilik review ile uygulanır; ESLint `no-restricted-imports` ile 
   **Talepler**, **Analiz/Gereksinim**, **Agile** (backlog, sprint, Kanban, Daily Scrum, metrikler),
   **Test/Hata**. Her modül `backend/` içinde kendi klasöründe (yerleşim aşağıda, spec 0002).
 
+7. Her modül yalnızca kendi tablolarına yazar ve okur; başka modülün verisine yalnızca o modülün
+   açık arayüzü üzerinden erişir — başka modülün EF varlıklarına veya tablolarına doğrudan asla.
+8. İş kuralları (BR-1…BR-9) sunucuda alan katmanında uygulanır; HTTP uç noktaları ince kalır
+   (doğrulama + çağrı + yanıt), kural içermez.
+9. Frontend backend'e yalnızca HTTP API üzerinden erişir; ortak kod veya ortak veritabanı erişimi yoktur.
+
 ```
 backend/
   FlowPilot.slnx · global.json · Directory.Build.props · Directory.Packages.props (tam sürümler)
@@ -98,11 +104,6 @@ backend/
 |---|---|---|
 | `Infrastructure` | EF bağlamı, migration'lar, geliştirme seed'i, JSON biçimi. İş kuralı yok. | Şema (migration'lar) |
 | `Modules/Projects` | Projeler — salt okunur `GET /api/projects`, `GET /api/projects/{id}`. | `projects` tablosu |
-7. Her modül yalnızca kendi tablolarına yazar ve okur; başka modülün verisine yalnızca o modülün
-   açık arayüzü üzerinden erişir — başka modülün EF varlıklarına veya tablolarına doğrudan asla.
-8. İş kuralları (BR-1…BR-9) sunucuda alan katmanında uygulanır; HTTP uç noktaları ince kalır
-   (doğrulama + çağrı + yanıt), kural içermez.
-9. Frontend backend'e yalnızca HTTP API üzerinden erişir; ortak kod veya ortak veritabanı erişimi yoktur.
 
 ## Deliberately out of scope
 

@@ -28,6 +28,9 @@
     koşuların `flowpilot_test_*` artıklarını siler. `FLOWPILOT_TEST_PG` yoksa testler kırmızıdır
     (atlanmaz). API testleri `WebApplicationFactory<Program>` + `Testing` ortamı (açılışta
     migration/seed yok); veriyi test kendisi kurar.
+  - **Aynı PostgreSQL sunucusuna karşı eşzamanlı iki entegrasyon koşusu yapılmaz** (ör. check
+    sürerken tek test, iki worktree): koşu başındaki artık temizliği canlı koşunun
+    veritabanlarını da siler (`DROP … WITH (FORCE)`) — kalıcı düzeltme `specs/backlog.md` B-5.
   - Tek test: `cd backend && dotnet test --project tests/FlowPilot.IntegrationTests
     --filter-class FlowPilot.IntegrationTests.<Sınıf>`.
   - Yerel kurulum: `.env.example` → `.env`, `docker compose up -d postgres`, kullanıcı ortam
