@@ -2,4 +2,9 @@
   <PropertyGroup>
     <RootNamespace>FlowPilot.Api</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- Yalnızca `dotnet ef migrations add` için; uygulamaya taşınmaz (plan 0002 R1). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
 </Project>

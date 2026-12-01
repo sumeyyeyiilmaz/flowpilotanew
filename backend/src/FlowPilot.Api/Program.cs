@@ -1,10 +1,24 @@
 // FlowPilot API — modüler monolit (ADR 0001). Kimlik doğrulama yok; yalnızca localhost (docs/security.md).
+using FlowPilot.Api.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+// Bağlantı dizesi çalışma anında okunur: testler ve ortam değişkenleri yapılandırmayı sonradan ekler.
+builder.Services.AddDbContext<FlowPilotDbContext>((services, options) =>
+    options.UseNpgsql(BuildConnectionString(services.GetRequiredService<IConfiguration>())));
 
 var app = builder.Build();
+
+// Yalnızca Development'ta açılışta migration (spec 0002); diğer ortamlarda otomatik migration yok.
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<FlowPilotDbContext>().Database.Migrate();
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -12,6 +26,24 @@ app.UseStatusCodePages();
 app.MapHealthChecks("/health");
 
 app.Run();
+
+// Repodaki bağlantı dizesi parola taşımaz (docs/security.md); parola ayrı anahtardan gelir:
+// Database:Password — ortam değişkeni Database__Password veya user-secrets.
+static string BuildConnectionString(IConfiguration configuration)
+{
+    var connectionString = configuration.GetConnectionString("FlowPilot")
+        ?? throw new InvalidOperationException(
+            "Bağlantı dizesi yok: ConnectionStrings:FlowPilot (ortam değişkeni ConnectionStrings__FlowPilot).");
+
+    var connection = new NpgsqlConnectionStringBuilder(connectionString);
+    var password = configuration["Database:Password"];
+    if (!string.IsNullOrEmpty(password))
+    {
+        connection.Password = password;
+    }
+
+    return connection.ConnectionString;
+}
 
 /// <summary>Entegrasyon testlerindeki <c>WebApplicationFactory</c> için giriş noktası.</summary>
 public partial class Program;
