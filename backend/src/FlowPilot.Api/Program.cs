@@ -1,5 +1,6 @@
 // FlowPilot API — modüler monolit (ADR 0001). Kimlik doğrulama yok; yalnızca localhost (docs/security.md).
 using FlowPilot.Api.Infrastructure;
+using FlowPilot.Api.Infrastructure.Seed;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -14,11 +15,13 @@ builder.Services.AddDbContext<FlowPilotDbContext>((services, options) =>
 
 var app = builder.Build();
 
-// Yalnızca Development'ta açılışta migration (spec 0002); diğer ortamlarda otomatik migration yok.
+// Yalnızca Development'ta açılışta önce migration, sonra seed (spec 0002); diğer ortamlarda ikisi de yok.
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
-    scope.ServiceProvider.GetRequiredService<FlowPilotDbContext>().Database.Migrate();
+    var context = scope.ServiceProvider.GetRequiredService<FlowPilotDbContext>();
+    await context.Database.MigrateAsync();
+    await DevelopmentSeeder.SeedAsync(context);
 }
 
 app.UseExceptionHandler();
