@@ -1,12 +1,16 @@
 // FlowPilot API — modüler monolit (ADR 0001). Kimlik doğrulama yok; yalnızca localhost (docs/security.md).
 using FlowPilot.Api.Infrastructure;
 using FlowPilot.Api.Infrastructure.Seed;
+using FlowPilot.Api.Modules.Projects;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
+// Tarihler frontend'in toISOString() biçiminde: yyyy-MM-ddTHH:mm:ss.fffZ (AC-4). Alanlar camelCase (varsayılan).
+builder.Services.ConfigureHttpJsonOptions(json =>
+    json.SerializerOptions.Converters.Add(new IsoDateTimeOffsetConverter()));
 // Sağlık: veritabanına bağlanılabiliyor mu (AC-1). Yanıt gövdesi yalnızca "Healthy"/"Unhealthy".
 builder.Services.AddHealthChecks().AddDbContextCheck<FlowPilotDbContext>("database");
 // Bağlantı dizesi çalışma anında okunur: testler ve ortam değişkenleri yapılandırmayı sonradan ekler.
@@ -28,6 +32,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 
 app.MapHealthChecks("/health");
+app.MapProjectsEndpoints();
 
 app.Run();
 
