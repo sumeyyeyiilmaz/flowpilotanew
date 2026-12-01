@@ -71,8 +71,9 @@
 - Next.js 16, eğitim verisindeki Next.js'ten farklıdır (`proxy.ts`, `cacheComponents`,
   Partial Prefetching…) — kod yazmadan önce `node_modules/next/dist/docs/` altındaki ilgili rehberi
   oku, deprecation uyarılarına uy — from bootstrap 2026-11-27.
-- `next dev`, `AGENTS.md`'ye kendi "nextjs-agent-rules" bloğunu yeniden ekler — bu değişikliği
-  commit'leme, geri al (bilgi zaten bu dosyada ve AGENTS.md'de) — from bootstrap 2026-11-27.
+- `next.config.ts`'de `agentRules: false` — `next dev` `AGENTS.md`'ye "nextjs-agent-rules"
+  bloğunu eklemez, varsa siler; bu ayarı kaldırma (bilgi zaten bu dosyada ve AGENTS.md'de) —
+  from bootstrap 2026-11-27, güncellendi 2026-12-01.
 - `tsc --noEmit` öncesinde `next typegen` çalışmazsa rota tipleri eksik kalır ve tip kontrolü
   yanıltır — check bu sırayı uygular — from bootstrap 2026-11-27.
 - Hidrasyon: sunucu ve ilk istemci render'ı her zaman seed verisini kullanır; tarayıcı verisi
