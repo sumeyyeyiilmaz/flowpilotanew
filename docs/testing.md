@@ -19,6 +19,19 @@
   EF Core InMemory/SQLite ile "veritabanı testi" yazılmaz. PostgreSQL yerelde `compose.yaml`
   servisinden gelir (ADR 0002): `docker compose up -d postgres`; testler `FLOWPILOT_TEST_PG`
   (yönetici bağlantısı) ile bağlanır. Konteyneri check başlatmaz/durdurmaz.
+  - xUnit v3 + Microsoft.Testing.Platform. Hızlı/tam ayrımı **seçiciyle**: entegrasyon testi
+    sınıfı `[Trait("Category", "Integration")]` taşır; `backend-test [fast]`
+    `--filter-not-trait Category=Integration`, `backend-integration` `--filter-trait
+    Category=Integration` koşar (kural 4). Her iki adım sıfır test koşarsa kırmızıdır.
+  - `PostgresFixture` (assembly fixture): her test `CreateDatabaseAsync()` ile kendi
+    `flowpilot_test_<guid>` veritabanını açar, `await using` ile siler; koşu başında yarıda kalmış
+    koşuların `flowpilot_test_*` artıklarını siler. `FLOWPILOT_TEST_PG` yoksa testler kırmızıdır
+    (atlanmaz). API testleri `WebApplicationFactory<Program>` + `Testing` ortamı (açılışta
+    migration/seed yok); veriyi test kendisi kurar.
+  - Tek test: `cd backend && dotnet test --project tests/FlowPilot.IntegrationTests
+    --filter-class FlowPilot.IntegrationTests.<Sınıf>`.
+  - Yerel kurulum: `.env.example` → `.env`, `docker compose up -d postgres`, kullanıcı ortam
+    değişkeni `FLOWPILOT_TEST_PG` — biçimi `.env.example`'daki yorum satırında (parola `.env`'den).
 - **e2e:** yok (bilinçli karar, bootstrap 2026-11-27). Kritik bir yolculuk çıkarsa ADR ile
   eklenir; o zaman yolculuklar ve bütçe burada adlandırılır.
 - Yerleşim: test, test edilen dosyanın yanında `<ad>.test.ts` / `<ad>.test.tsx`. Seçici

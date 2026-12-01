@@ -14,8 +14,8 @@ katmanının yerine geçebileceği tek nokta olarak tutulur.
 
 **Backend (karar: [ADR 0001](decisions/0001-backend-mimarisi.md), 2026-11-30).** Aynı repoda
 `backend/` altında **.NET 10 ASP.NET Core Minimal API + EF Core (Npgsql) + PostgreSQL** ile bir
-**modüler monolit** kurulur. Durum: iskelet spec 0002 ile kurulacak; o zamana kadar ve her modül
-kendi spec'iyle API'ye geçene kadar frontend `localStorage` ile çalışır (aşamalı geçiş). Geçiş
+**modüler monolit** kurulur. Durum: iskelet spec 0002 ile kuruldu (Projeler, salt okunur); her
+modül kendi spec'iyle API'ye geçene kadar frontend `localStorage` ile çalışır (aşamalı geçiş). Geçiş
 süresince iş kurallarının iki kopyası vardır; sunucudaki yetkili kaynaktır.
 
 **Stack (onaylı, bootstrap 2026-11-27).**
@@ -80,7 +80,24 @@ Bu kurallar şimdilik review ile uygulanır; ESLint `no-restricted-imports` ile 
 
 - Tek dağıtım birimi, tek veritabanı. Modüller ekran gruplarına karşılık gelir: **Projeler**,
   **Talepler**, **Analiz/Gereksinim**, **Agile** (backlog, sprint, Kanban, Daily Scrum, metrikler),
-  **Test/Hata**. Her modül `backend/` içinde kendi klasöründe; kesin yerleşim spec 0002'de.
+  **Test/Hata**. Her modül `backend/` içinde kendi klasöründe (yerleşim aşağıda, spec 0002).
+
+```
+backend/
+  FlowPilot.slnx · global.json · Directory.Build.props · Directory.Packages.props (tam sürümler)
+  .config/dotnet-tools.json            dotnet-ef (yalnızca migration üretimi)
+  src/FlowPilot.Api/
+    Program.cs                         kayıtlar, /health, uç nokta eşlemeleri; Development'ta migrate + seed
+    Infrastructure/                    FlowPilotDbContext, JSON tarih dönüştürücü, Migrations/, Seed/
+    Modules/<Modül>/                   varlıklar + uç noktalar (bugün: Projects)
+  tests/FlowPilot.UnitTests/           veritabanısız (hızlı profil)
+  tests/FlowPilot.IntegrationTests/    gerçek PostgreSQL, [Trait("Category","Integration")] (tam profil)
+```
+
+| Modül | Sorumluluk | Sahip olduğu |
+|---|---|---|
+| `Infrastructure` | EF bağlamı, migration'lar, geliştirme seed'i, JSON biçimi. İş kuralı yok. | Şema (migration'lar) |
+| `Modules/Projects` | Projeler — salt okunur `GET /api/projects`, `GET /api/projects/{id}`. | `projects` tablosu |
 7. Her modül yalnızca kendi tablolarına yazar ve okur; başka modülün verisine yalnızca o modülün
    açık arayüzü üzerinden erişir — başka modülün EF varlıklarına veya tablolarına doğrudan asla.
 8. İş kuralları (BR-1…BR-9) sunucuda alan katmanında uygulanır; HTTP uç noktaları ince kalır

@@ -17,7 +17,26 @@
 - Node 24, npm 11, Next.js 16.4.5, React 19.3.0, TypeScript 5 (`strict`), Tailwind 4, ESLint 9 —
   ayrıntı `docs/architecture.md` (Stack). `next`, `react`, `react-dom` tam sürümle sabitli.
 - Backend: .NET 10, C# (nullable açık, uyarılar hata), EF Core + Npgsql, PostgreSQL (ADR 0001).
-  C# adlandırma, hata yönetimi ve veri kuralları backend iskeleti (spec 0002) ile buraya eklenir.
+  Paket sürümleri `backend/Directory.Packages.props`'ta tam sabit; kilit dosyaları
+  (`packages.lock.json`) commit'lenir, check `--locked-mode` ile geri yükler.
+
+## Backend (C#) — spec 0002
+- **Adlandırma:** .NET standardı — tipler/üyeler PascalCase, özel alanlar `_camelCase`, dosya adı =
+  tip adı. Ad alanı klasörü izler (`FlowPilot.Api.Modules.Projects`). Kaynak adları İngilizce ve
+  çoğul (`/api/projects`); kod yorumları ve kullanıcıya dönen metinler Türkçe.
+- **Veritabanı:** tablo, sütun, kısıt ve indeks adları snake_case ve açıkça verilir
+  (`projects`, `start_date`, `pk_projects`, `ix_projects_code`, `ck_projects_status`). Şema
+  yalnızca `dotnet ef migrations add` ile üretilen migration'larla değişir; uygulanmış migration
+  düzenlenmez. Değer kümeleri (durum vb.) Türkçe metin + CHECK kısıtı. Tarihler `timestamptz`, UTC.
+- **JSON:** camelCase (varsayılan); alanlar frontend tipleriyle (`src/lib/domain/types.ts`)
+  birebir. Tarihler `IsoDateTimeOffsetConverter` ile `yyyy-MM-ddTHH:mm:ss.fffZ`.
+- **Hata yönetimi:** beklenen durumlar (bulunamadı vb.) exception değil, `Results.Problem(...)`
+  ile ProblemDetails — Türkçe `title`, iç ayrıntı (stack trace, SQL, tip adı, girdinin yansıması)
+  yok. Beklenmeyen hatalar `UseExceptionHandler` + `AddProblemDetails`'a düşer.
+- **Yapılandırma:** repodaki bağlantı dizesi parola taşımaz (`appsettings.Development.json`);
+  parola `Database:Password` anahtarından (ortam değişkeni `Database__Password` veya user-secrets).
+  Migration + seed yalnızca Development açılışında otomatik.
+- **Uç noktalar:** Minimal API, modül başına `Map<Modül>Endpoints` uzantısı; okumalar `AsNoTracking`.
 
 ## Naming
 - Dosyalar kebab-case (`backlog-panel.tsx`); React bileşenleri PascalCase; hook'lar `use…`.
