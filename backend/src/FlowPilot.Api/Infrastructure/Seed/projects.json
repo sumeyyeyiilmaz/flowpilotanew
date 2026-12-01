@@ -1,0 +1,52 @@
+[
+  {
+    "id": "prj-101",
+    "code": "PRJ-101",
+    "name": "Müşteri Portalı v2",
+    "description": "Müşterilerin hesap, fatura ve destek işlemlerini tek noktadan yönettiği portalın yeni sürümü.",
+    "owner": "Elif A.",
+    "status": "Aktif",
+    "startDate": "2026-08-04T00:00:00.000Z",
+    "targetDate": "2026-11-28T00:00:00.000Z"
+  },
+  {
+    "id": "prj-104",
+    "code": "PRJ-104",
+    "name": "Sipariş Yönetim Sistemi",
+    "description": "Siparişlerin alınması, onaylanması ve takibi için kullanılan iç sistem.",
+    "owner": "Burak T.",
+    "status": "Aktif",
+    "startDate": "2026-07-14T00:00:00.000Z",
+    "targetDate": "2026-12-12T00:00:00.000Z"
+  },
+  {
+    "id": "prj-107",
+    "code": "PRJ-107",
+    "name": "Mobil Saha Uygulaması",
+    "description": "Saha ekiplerinin iş emirlerini mobil cihazdan görüntüleyip tamamladığı uygulama.",
+    "owner": "Zeynep K.",
+    "status": "Aktif",
+    "startDate": "2026-06-02T00:00:00.000Z",
+    "targetDate": "2026-11-19T00:00:00.000Z"
+  },
+  {
+    "id": "prj-112",
+    "code": "PRJ-112",
+    "name": "Raporlama Modülü",
+    "description": "Operasyonel ve yönetsel raporların üretildiği ortak modül.",
+    "owner": "Can Y.",
+    "status": "Aktif",
+    "startDate": "2026-09-01T00:00:00.000Z",
+    "targetDate": "2026-12-05T00:00:00.000Z"
+  },
+  {
+    "id": "prj-115",
+    "code": "PRJ-115",
+    "name": "Entegrasyon Katmanı",
+    "description": "Sistemler arası veri alışverişini standartlaştıran entegrasyon altyapısı.",
+    "owner": "Deniz Ö.",
+    "status": "Planlandı",
+    "startDate": "2026-11-16T00:00:00.000Z",
+    "targetDate": "2027-01-16T00:00:00.000Z"
+  }
+]

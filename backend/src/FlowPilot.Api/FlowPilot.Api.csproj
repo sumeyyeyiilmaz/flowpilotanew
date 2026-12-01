@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>FlowPilot.Api</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <!-- Yalnızca `dotnet ef migrations add` için; uygulamaya taşınmaz (plan 0002 R1). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Geliştirme seed'i derlemeye gömülür (DevelopmentSeeder). -->
+    <EmbeddedResource Include="Infrastructure/Seed/projects.json" LogicalName="FlowPilot.Api.Infrastructure.Seed.projects.json" />
+  </ItemGroup>
+</Project>

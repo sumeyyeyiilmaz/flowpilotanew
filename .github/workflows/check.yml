@@ -17,6 +17,24 @@ jobs:
 
   check:
     runs-on: ubuntu-latest
+    # Gerçek PostgreSQL (spec 0002, ADR 0001/0002): entegrasyon testleri tam profilde koşar.
+    # Geçici, yalnızca bu işe ait konteyner: parola yerine trust — repoda parola yok (AC-10).
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      FLOWPILOT_TEST_PG: Host=127.0.0.1;Port=5432;Username=postgres;Database=postgres
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
     steps:
       - uses: actions/checkout@v4
       # Toolchain for scripts/check.conf (bootstrap 2026-11-27): Node 24 + npm ci.
@@ -26,6 +44,10 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      # Backend (spec 0002): SDK sürümü backend/global.json'dan (10.0.x).
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: backend/global.json
       # --fast is for the inner loop only; CI always runs the full contract (docs/testing.md).
       - name: Verification contract
         run: |

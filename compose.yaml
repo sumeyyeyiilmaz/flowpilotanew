@@ -1,0 +1,25 @@
+# FlowPilot yerel geliştirme ortamı (ADR 0002). Yalnızca yerel kullanım içindir.
+# Başlat:  docker compose up -d postgres      Durdur: docker compose stop
+# Temiz başlangıç (veriyi siler): docker compose down -v
+# Gizli değerler .env dosyasında (git dışı); şablon: .env.example
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env dosyasında tanımlanmalı}
+      POSTGRES_DB: ${POSTGRES_DB:-flowpilot}
+    ports:
+      # Yalnızca localhost'a açılır (docs/security.md, kapalı varsayılan).
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - flowpilot-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  flowpilot-pgdata:
