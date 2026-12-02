@@ -82,6 +82,9 @@
 - `dotnet test` (Microsoft.Testing.Platform) çıktısı yönlendirilse bile Linux'ta ANSI kodları
   basar (`[m  total: 6`); çıktıyı ayrıştıran her adım `--no-ansi` kullanır. Windows'ta yeşil
   olmak Linux'u kanıtlamaz — from plan 0002 fix-2, 2026-12-01.
+- PostgreSQL bağlantı dizelerinde `Host=localhost` değil `Host=127.0.0.1`: Windows'ta `localhost`
+  önce `::1`'e çözülür, compose yalnızca 127.0.0.1'de dinler → her bağlantı yavaşlar, ara sıra
+  zaman aşımı (`NpgsqlException: The operation has timed out`) — from plan 0002 fix-4, 2026-12-02.
 
 ## Enforced by tooling
 - TypeScript `strict` (`tsc --noEmit`, check `typecheck` adımı).
