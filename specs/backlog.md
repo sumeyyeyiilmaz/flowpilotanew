@@ -26,3 +26,7 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: veritabanı adına zaman damgası (`flowpilot_test_<yyyyMMddHHmmss>_<guid>`), yalnızca belirli süreden (ör. 1 saat) eski olanları sil — Deferred by: Sümeyye Yılmaz, 2026-12-01, CI'da etkisiz (job başına ayrı servis); yerelde docs/testing.md notu yeterli
 - **B-6** — `AllowedHosts: "localhost"` 127.0.0.1 ve konteyner servis adıyla gelen istekleri reddeder (400) — Source: spec 0002, review round 1 (`backend/src/FlowPilot.Api/appsettings.json:8`) — Severity: Info
   — Recommendation: bugün eylem yok; spec 0003 (konteynerde API) planında ele al — Deferred by: Sümeyye Yılmaz, 2026-12-01, spec 0002'nin "yalnızca localhost" kısıtıyla tutarlı
+- **B-7** — AC-9 temizliğini (test sonu / koşu sonu / koşu başı DB silme) koruyan otomatik test yok; temizlik bozulunca check yeşil kalıyor, kanıt yalnızca gözlem komutu — Source: spec 0002, VERIFY round 1 (`backend/tests/FlowPilot.IntegrationTests/PostgresFixture.cs`) — Severity: Info
+  — Recommendation: koşu sonrası `flowpilot_test_*` sayı sorgusunu check adımına ya da bir teste bağla — Deferred by: Sümeyye Yılmaz, 2026-12-02, kriter gözlemle kanıtlı; otomasyon sonraki backend spec'ine
+- **B-8** — AC-10 grep deseni (`password=`) JSON `"Password": "…"` ve `Pwd=` yazımlarını kaçırır — Source: spec 0002, VERIFY round 1 (plan A-2) — Severity: Info
+  — Recommendation: CI'a gizli tarayıcı (ör. gitleaks) — Deferred by: Sümeyye Yılmaz, 2026-12-02, HEAD geniş `git grep -i password` ile de temiz
