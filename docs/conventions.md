@@ -85,6 +85,9 @@
 - PostgreSQL bağlantı dizelerinde `Host=localhost` değil `Host=127.0.0.1`: Windows'ta `localhost`
   önce `::1`'e çözülür, compose yalnızca 127.0.0.1'de dinler → her bağlantı yavaşlar, ara sıra
   zaman aşımı (`NpgsqlException: The operation has timed out`) — from plan 0002 fix-4, 2026-12-02.
+- Proxy'de (`src/proxy.ts`) `request.nextUrl.pathname` çözülmemiş gelir ve matcher bozuk yüzde
+  kodlamasını (`%E0%A4%A`) da eşler; `decodeURIComponent` korumasız çağrılmaz (`URIError` → 500)
+  — from BUG-001, 2026-12-02.
 
 ## Enforced by tooling
 - TypeScript `strict` (`tsc --noEmit`, check `typecheck` adımı).
