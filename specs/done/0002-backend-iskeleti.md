@@ -1,6 +1,6 @@
 # Spec 0002 — Backend iskeleti: .NET 10 + PostgreSQL, Projeler (salt okunur)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0002-plan.md`
 - Self-critique: done
@@ -68,42 +68,42 @@ none — no user interface
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Veritabanına erişilebiliyorken sağlık uç noktası 200 ve "Healthy" döner;
+- [x] AC-1 — Veritabanına erişilebiliyorken sağlık uç noktası 200 ve "Healthy" döner;
   erişilemiyorken 503 ve "Unhealthy" döner.
-- [ ] AC-2 — Boş bir PostgreSQL veritabanında migration'lar uygulanınca projeler şeması oluşur;
+- [x] AC-2 — Boş bir PostgreSQL veritabanında migration'lar uygulanınca projeler şeması oluşur;
   migration'lar ikinci kez uygulanınca hiçbir değişiklik olmaz ve hata vermez.
-- [ ] AC-3 — Geliştirme seed'i yüklendiğinde veritabanındaki projeler frontend seed'indeki
+- [x] AC-3 — Geliştirme seed'i yüklendiğinde veritabanındaki projeler frontend seed'indeki
   projelerle birebir aynıdır (sayı, kimlik, kod, ad, açıklama, sorumlu, durum, tarihler); seed
   ikinci kez yüklenince proje sayısı değişmez.
-- [ ] AC-4 — Proje listesi uç noktası tüm projeleri koda göre artan sırada, `Project` tipindeki
+- [x] AC-4 — Proje listesi uç noktası tüm projeleri koda göre artan sırada, `Project` tipindeki
   alan adlarıyla (camelCase) ve 200 ile döndürür; `startDate` ve `targetDate` frontend seed'indeki
   metinle birebir aynıdır (ör. `2026-08-04T00:00:00.000Z`).
-- [ ] AC-5 — Var olan bir projenin kimliğiyle tek proje uç noktası o projeyi 200 ile döndürür.
-- [ ] AC-6 — Bilinmeyen bir kimlikle tek proje uç noktası 404 ve ProblemDetails gövdesi (Türkçe
+- [x] AC-5 — Var olan bir projenin kimliğiyle tek proje uç noktası o projeyi 200 ile döndürür.
+- [x] AC-6 — Bilinmeyen bir kimlikle tek proje uç noktası 404 ve ProblemDetails gövdesi (Türkçe
   başlık) döndürür; yanıt stack trace, SQL veya tip adı içermez.
-- [ ] AC-7 — Hiç proje yokken liste uç noktası 200 ve boş dizi döndürür.
-- [ ] AC-8 — `./scripts/check --fast` backend derlemesini ve veritabanısız testleri çalıştırır;
+- [x] AC-7 — Hiç proje yokken liste uç noktası 200 ve boş dizi döndürür.
+- [x] AC-8 — `./scripts/check --fast` backend derlemesini ve veritabanısız testleri çalıştırır;
   `./scripts/check` ek olarak gerçek PostgreSQL'e karşı entegrasyon testlerini çalıştırır; her iki
   profilde bilerek başarısız yapılan bir backend testi check'i kırmızıya çevirir.
-- [ ] AC-9 — Entegrasyon test koşusu (yeşil ya da kırmızı biten) sonrasında testlerin oluşturduğu
+- [x] AC-9 — Entegrasyon test koşusu (yeşil ya da kırmızı biten) sonrasında testlerin oluşturduğu
   hiçbir veritabanı kalmaz; yarıda kesilmiş bir koşudan kalan test veritabanı bir sonraki koşuda
   temizlenir; residue testi iki profilde temizdir ve backend test sayıları sıfırdan
   büyüktür.
-- [ ] AC-10 — CI, tam profili PostgreSQL servisiyle çalıştırır ve yeşildir; repoda parola içeren
+- [x] AC-10 — CI, tam profili PostgreSQL servisiyle çalıştırır ve yeşildir; repoda parola içeren
   bağlantı dizesi yoktur.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (spec değişmedi; plan A-1…A-4) |
+| Fix rounds | 4 (fix-1…fix-4; review 3 tur, VERIFY 2 tur) |
+| Review findings: real / noise / deferred | 8 / 1 / 4 (review R1: 3/1/2, R2: 2/0/0, R3: temiz; VERIFY R1: 3/0/2 — B-5…B-8) |
+| Regressions introduced | 0 ürün; 1 süreç: #5 kırmızı CI ile merge edildi, `main` fix-2'ye kadar kırmızı (Linux'ta MTP ANSI) |
+| Bugs escaped to production | 0 (yerel/geliştirme kapsamı; dağıtım yok) |
