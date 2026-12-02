@@ -42,7 +42,9 @@ public sealed class ProjectsApiTests(PostgresFixture postgres)
         await using var database = await CreateDatabaseAsync(seed: false);
         await using (var context = CreateContext(database))
         {
-            context.Projects.AddRange(NewProject("c", "PRJ-300"), NewProject("a", "PRJ-100"), NewProject("b", "PRJ-200"));
+            // Kimlik sırası (a, b, c) kod sırasının tersi, ekleme sırası ikisinden de farklı:
+            // kimliğe ya da ekleme sırasına göre sıralama bu testi kırmızıya çevirir (VERIFY 1, Bulgu 1).
+            context.Projects.AddRange(NewProject("b", "PRJ-200"), NewProject("a", "PRJ-300"), NewProject("c", "PRJ-100"));
             await context.SaveChangesAsync(Token);
         }
 
