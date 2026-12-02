@@ -15,11 +15,24 @@ const KNOWN_PROJECT_IDS = new Set(createSeedState().projects.map((project) => pr
 /** Hiçbir rotayla eşleşmeyen iç adres: Next.js burada standart 404 sayfasını üretir. */
 const NOT_FOUND_PATH = "/__flowpilot-bulunamadi";
 
+/**
+ * Bozuk yüzde kodlamasında (ör. "%E0%A4%A") hata fırlatmak yerine null döndürür (BUG-001).
+ * Çözülemeyen bir kimlik hiçbir projeye karşılık gelemez; çağıran onu bilinmeyen kimlik sayar.
+ */
+function safeDecode(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch (error) {
+    if (error instanceof URIError) return null;
+    throw error;
+  }
+}
+
 export function proxy(request: NextRequest) {
   const segments = request.nextUrl.pathname.split("/").filter(Boolean); // ["projeler", "<id>"]
-  const projectId = decodeURIComponent(segments[1] ?? "");
+  const projectId = safeDecode(segments[1] ?? "");
 
-  if (!KNOWN_PROJECT_IDS.has(projectId)) {
+  if (projectId === null || !KNOWN_PROJECT_IDS.has(projectId)) {
     // Adres çubuğundaki URL değişmez; içerik 404 sayfası olur.
     return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), { status: 404 });
   }
