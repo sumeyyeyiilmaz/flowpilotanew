@@ -15,7 +15,9 @@ katmanının yerine geçebileceği tek nokta olarak tutulur.
 **Backend (karar: [ADR 0001](decisions/0001-backend-mimarisi.md), 2026-11-30).** Aynı repoda
 `backend/` altında **.NET 10 ASP.NET Core Minimal API + EF Core (Npgsql) + PostgreSQL** ile bir
 **modüler monolit** kurulur. Durum: iskelet spec 0002 ile kuruldu (Projeler, salt okunur); her
-modül kendi spec'iyle API'ye geçene kadar frontend `localStorage` ile çalışır (aşamalı geçiş). Geçiş
+modül kendi spec'iyle API'ye geçene kadar frontend `localStorage` ile çalışır (aşamalı geçiş). **Geçen modüller:**
+Projeler ekranlarındaki proje kaydı (spec 0003) — Next.js sunucu tarafında `src/lib/api` ile API'den
+okunur (tarayıcı API'ye doğrudan gitmez, CORS yok); sayılar ve talepler hâlâ `localStorage`'dan. Geçiş
 süresince iş kurallarının iki kopyası vardır; sunucudaki yetkili kaynaktır.
 
 **Stack (onaylı, bootstrap 2026-11-27).**
@@ -28,10 +30,10 @@ süresince iş kurallarının iki kopyası vardır; sunucudaki yetkili kaynaktı
 | Dil | **TypeScript 5**, `strict`, alias `@/*` → `src/*` |
 | Kalite | ESLint 9 (`next/core-web-vitals` + `next/typescript`), `next typegen` + `tsc --noEmit` |
 | Test | Vitest + Testing Library + jsdom (spec 0001 — `docs/testing.md`) |
-| Veri | Tarayıcı `localStorage` (modüller API'ye geçene kadar) |
+| Veri | Tarayıcı `localStorage` (modüller API'ye geçene kadar); Projeler ekranlarının proje kaydı API'den (`FLOWPILOT_API_URL`, varsayılan `http://localhost:5080` — spec 0003) |
 | Backend | **.NET 10** (LTS), ASP.NET Core Minimal API, EF Core + Npgsql — `backend/` (ADR 0001; spec 0002 ile) |
 | Veritabanı | **PostgreSQL 17** — şema EF Core migration'larıyla; yerelde `compose.yaml` (Docker, ADR 0002), CI'da `services: postgres` |
-| Yerel ortam | **Docker Compose** (`compose.yaml`, `.env` git dışı / `.env.example`) — şimdilik yalnızca PostgreSQL; backend + frontend konteynerleri spec 0003 |
+| Yerel ortam | **Docker Compose** (`compose.yaml`, `.env` git dışı / `.env.example`) — şimdilik yalnızca PostgreSQL; backend + frontend konteynerleri ayrı bir konteyner spec'iyle |
 
 ## Modules / components and ownership
 
@@ -43,13 +45,14 @@ app/ (rotalar, ince) → components/<özellik> → lib/demo (store, reducer, sel
 | Module | Single responsibility | Owns |
 |---|---|---|
 | `src/app/` | Rotalar, layout'lar, `error.tsx`; sayfayı özellik bileşenine bağlar. İş mantığı yok. | URL yapısı (Türkçe rotalar) |
-| `src/proxy.ts` | Bilinmeyen proje adreslerinde gerçek HTTP 404. | — |
+| `src/proxy.ts` | Bilinmeyen proje adreslerinde gerçek HTTP 404; karar API'ye sorularak verilir (API'ye ulaşılamazsa istek geçer, sayfa hata durumu gösterir). | — |
 | `src/components/agile` | Backlog, sprint planlama, Kanban, Daily Scrum, Burndown/Velocity ekranları. | Agile ekran durumu (yalnızca UI) |
 | `src/components/analysis` | Analiz çalışma alanı, bölüm editörü, gereksinim diyalogları. | — |
 | `src/components/projects` · `requests` · `dashboard` | Proje listesi/detayı · talep listesi/formu · Genel Bakış kartları. | — |
 | `src/components/common` · `layout` | Paylaşılan parçalar · uygulama kabuğu, menü, demo veri/yedek kontrolleri. | — |
 | `src/components/ui` | shadcn temel bileşenleri. | — |
 | `src/lib/demo` | Store, reducer'lar (`reducer.ts`, `agile-reducer.ts`), selector'lar, seed, doğrulama, migration, `storage.ts`. | **Demo durumu** (`DemoState`) ve tarayıcı kaydı |
+| `src/lib/api` | Backend HTTP istemcisi (yalnızca sunucu tarafı: sayfalar ve proxy). 10 sn zaman aşımı, yanıt doğrulama, `ok` / `not-found` / `error` sonucu; exception fırlatmaz. Yalnızca `lib/domain` import eder. | — |
 | `src/lib/domain` | Alan tipleri ve değer kümeleri. | Alan modeli |
 | `src/lib/format.ts` · `utils` | Tarih biçimlendirme (Europe/Istanbul, `tr-TR`) · `cn` yardımcıları. | — |
 
