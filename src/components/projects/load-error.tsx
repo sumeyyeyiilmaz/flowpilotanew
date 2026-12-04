@@ -34,8 +34,13 @@ export function LoadError({ message, backLink = false }: { message: string; back
           </div>
           <Button
             variant="outline"
-            disabled={pending}
-            onClick={() => startTransition(() => router.refresh())}
+            // disabled yerine aria-disabled: beklerken klavye odağı düğmede kalır (review I-1).
+            aria-disabled={pending || undefined}
+            className="aria-disabled:opacity-50"
+            onClick={() => {
+              if (pending) return;
+              startTransition(() => router.refresh());
+            }}
           >
             <RotateCw className={pending ? "animate-spin motion-reduce:animate-none" : undefined} aria-hidden="true" />
             {pending ? "Deneniyor…" : "Tekrar dene"}
