@@ -30,3 +30,8 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: koşu sonrası `flowpilot_test_*` sayı sorgusunu check adımına ya da bir teste bağla — Deferred by: Sümeyye Yılmaz, 2026-12-02, kriter gözlemle kanıtlı; otomasyon sonraki backend spec'ine
 - **B-8** — AC-10 grep deseni (`password=`) JSON `"Password": "…"` ve `Pwd=` yazımlarını kaçırır — Source: spec 0002, VERIFY round 1 (plan A-2) — Severity: Info
   — Recommendation: CI'a gizli tarayıcı (ör. gitleaks) — Deferred by: Sümeyye Yılmaz, 2026-12-02, HEAD geniş `git grep -i password` ile de temiz
+- **B-9** — Projeler listesindeki kartların Link prefetch'i proxy üzerinden her detay için API'ye istek atar; API asılıyken bu istekler de 10 sn asılı kalır, yük kart sayısıyla artar — Source: spec 0003, VERIFY round 1 (`src/proxy.ts`, `src/components/projects/project-list.tsx`) — Severity: Info
+  — Recommendation: proxy'de prefetch isteklerinde (`next-router-prefetch` / `purpose: prefetch` başlığı) API kontrolünü atla ya da kartlarda `prefetch={false}`; proje sayısı büyüyünce ele al — Deferred by: Sümeyye Yılmaz, 2026-12-07, yerelde 5 kart için etkisiz
+- **B-10** — Uygulama içinden bilinmeyen proje kimliğine gidince 404 sayfası tam sayfa yüklemeyle gelir ve sekme başlığı "FlowPilot" olur — Source: spec 0003, VERIFY round 1 (`src/proxy.ts`, `src/app/projeler/[projeId]/page.tsx`) — Severity: Info
+  — Recommendation: 404 sayfasına anlamlı başlık (`not-found` metadata); istemci gezinmesinde proxy rewrite davranışını incele — Deferred by: Sümeyye Yılmaz, 2026-12-07, AC-8'in istediği 404 sayfası gösteriliyor
+
