@@ -17,7 +17,9 @@ katmanının yerine geçebileceği tek nokta olarak tutulur.
 **modüler monolit** kurulur. Durum: iskelet spec 0002 ile kuruldu (Projeler, salt okunur); her
 modül kendi spec'iyle API'ye geçene kadar frontend `localStorage` ile çalışır (aşamalı geçiş). **Geçen modüller:**
 Projeler ekranlarındaki proje kaydı (spec 0003) — Next.js sunucu tarafında `src/lib/api` ile API'den
-okunur (tarayıcı API'ye doğrudan gitmez, CORS yok); sayılar ve talepler hâlâ `localStorage`'dan. Geçiş
+okunur (tarayıcı API'ye doğrudan gitmez, CORS yok); sayılar ve talepler hâlâ `localStorage`'dan. Talepler
+modülünün backend'i hazır (spec 0004: okuma + yazma, iş kuralları sunucuda); ekranlar spec 0005/0006 ile
+bağlanana kadar talepleri tarayıcıdan okur. Geçiş
 süresince iş kurallarının iki kopyası vardır; sunucudaki yetkili kaynaktır.
 
 **Stack (onaylı, bootstrap 2026-11-27).**
@@ -87,6 +89,8 @@ Bu kurallar şimdilik review ile uygulanır; ESLint `no-restricted-imports` ile 
 
 7. Her modül yalnızca kendi tablolarına yazar ve okur; başka modülün verisine yalnızca o modülün
    açık arayüzü üzerinden erişir — başka modülün EF varlıklarına veya tablolarına doğrudan asla.
+   İstisna: yalnızca bütünlük için başka modülün tablosuna yabancı anahtar tanımlanabilir
+   (`fk_requests_projects`, plan 0004 R2); sorgu ve yazma yine o modülün arayüzünden (`ProjectLookup`).
 8. İş kuralları (BR-1…BR-9) sunucuda alan katmanında uygulanır; HTTP uç noktaları ince kalır
    (doğrulama + çağrı + yanıt), kural içermez.
 9. Frontend backend'e yalnızca HTTP API üzerinden erişir; ortak kod veya ortak veritabanı erişimi yoktur.
@@ -98,7 +102,7 @@ backend/
   src/FlowPilot.Api/
     Program.cs                         kayıtlar, /health, uç nokta eşlemeleri; Development'ta migrate + seed
     Infrastructure/                    FlowPilotDbContext, JSON tarih dönüştürücü, Migrations/, Seed/
-    Modules/<Modül>/                   varlıklar + uç noktalar (bugün: Projects)
+    Modules/<Modül>/                   varlıklar + uç noktalar + kurallar (bugün: Projects, Requests)
   tests/FlowPilot.UnitTests/           veritabanısız (hızlı profil)
   tests/FlowPilot.IntegrationTests/    gerçek PostgreSQL, [Trait("Category","Integration")] (tam profil)
 ```
@@ -106,7 +110,8 @@ backend/
 | Modül | Sorumluluk | Sahip olduğu |
 |---|---|---|
 | `Infrastructure` | EF bağlamı, migration'lar, geliştirme seed'i, JSON biçimi. İş kuralı yok. | Şema (migration'lar) |
-| `Modules/Projects` | Projeler — salt okunur `GET /api/projects`, `GET /api/projects/{id}`. | `projects` tablosu |
+| `Modules/Projects` | Projeler — salt okunur `GET /api/projects`, `GET /api/projects/{id}`; diğer modüllere `ProjectLookup` (proje var mı). | `projects` tablosu |
+| `Modules/Requests` | Talepler — `GET /api/requests`, `GET /api/requests/{id}`, `POST /api/requests`, `PATCH /api/requests/{id}` (kısmi), `PATCH /api/requests/{id}/status`. Kurallar `RequestRules`'ta (saf, birim testli); uç noktalar ince (spec 0004). | `requests` tablosu |
 
 ## Deliberately out of scope
 
