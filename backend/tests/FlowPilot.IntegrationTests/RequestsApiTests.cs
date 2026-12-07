@@ -87,6 +87,395 @@ public sealed class RequestsApiTests(PostgresFixture postgres)
         Assert.DoesNotContain("olmayan-talep", text);
     }
 
+    // ---------------------------------------------------------------- oluşturma (AC-5, AC-6)
+
+    private static JsonObject NewWorkBody() => new()
+    {
+        ["projectId"] = "prj-104",
+        ["type"] = "new",
+        ["title"] = "Yeni rapor ekranı",
+        ["description"] = "Yöneticiler için aylık özet raporu.",
+        ["requester"] = "Finans Birimi",
+        ["priority"] = "Yüksek",
+        ["status"] = "Değerlendirmede",
+        ["dueDate"] = "2027-01-15T00:00:00.000Z",
+        ["details"] = new JsonObject
+        {
+            ["businessGoal"] = "Raporlamayı hızlandırmak",
+            ["targetUsers"] = "Yöneticiler",
+            ["expectedBenefit"] = "Haftada 4 saat kazanç",
+        },
+    };
+
+    private static JsonObject ChangeBody() => new()
+    {
+        ["projectId"] = "prj-101",
+        ["type"] = "change",
+        ["title"] = "Oturum süresi uzatılsın",
+        ["description"] = "Kullanıcı oturumu 15 yerine 30 dakika açık kalsın.",
+        ["priority"] = "Orta",
+        ["details"] = new JsonObject
+        {
+            ["affectedSystem"] = "Müşteri Portalı",
+            ["currentBehavior"] = "15 dakikada oturum kapanıyor",
+            ["desiredBehavior"] = "30 dakikada kapansın",
+            ["changeReason"] = "Kullanıcı şikâyetleri",
+            ["impactLevel"] = "Düşük",
+        },
+    };
+
+    [Fact]
+    public async Task Create_new_work_request_returns_201_and_persists()
+    {
+        await using var api = await StartAsync(seed: true);
+
+        using var response = await api.SendJsonAsync(HttpMethod.Post, "/api/requests", NewWorkBody().ToJsonString());
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = JsonNode.Parse(await response.Content.ReadAsStringAsync(Token))!.AsObject();
+        Assert.Equal($"/api/requests/{created["id"]}", response.Headers.Location?.OriginalString);
+        Assert.Equal(RequestFields.Order(), created.Select(pair => pair.Key).Order());
+        Assert.Equal("new", (string?)created["type"]);
+        Assert.Equal("Değerlendirmede", (string?)created["status"]);
+        Assert.Equal("Finans Birimi", (string?)created["requester"]);
+        Assert.Equal("2027-01-15T00:00:00.000Z", (string?)created["dueDate"]);
+        Assert.True(JsonNode.DeepEquals(NewWorkBody()["details"], created["details"]));
+
+        var reread = await api.GetJsonAsync($"/api/requests/{created["id"]}");
+        Assert.True(JsonNode.DeepEquals(created, reread), reread.ToJsonString());
+    }
+
+    [Fact]
+    public async Task Create_change_request_returns_201_and_persists()
+    {
+        await using var api = await StartAsync(seed: true);
+
+        using var response = await api.SendJsonAsync(HttpMethod.Post, "/api/requests", ChangeBody().ToJsonString());
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = JsonNode.Parse(await response.Content.ReadAsStringAsync(Token))!.AsObject();
+        Assert.Equal("change", (string?)created["type"]);
+        Assert.False(created.ContainsKey("dueDate"));
+        Assert.Equal("", (string?)created["requester"]);
+        Assert.True(JsonNode.DeepEquals(ChangeBody()["details"], created["details"]));
+        Assert.True(JsonNode.DeepEquals(created, await api.GetJsonAsync($"/api/requests/{created["id"]}")));
+    }
+
+    [Fact]
+    public async Task Create_defaults_status_to_taslak_and_trims()
+    {
+        await using var api = await StartAsync(seed: true);
+        var body = ChangeBody();
+        body["title"] = "   Kırpılacak başlık   ";
+        body["description"] = "\t Kırpılacak açıklama metni \n";
+        body["requester"] = "  Destek Birimi  ";
+
+        using var response = await api.SendJsonAsync(HttpMethod.Post, "/api/requests", body.ToJsonString());
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await api.GetJsonAsync($"/api/requests/{JsonNode.Parse(await response.Content.ReadAsStringAsync(Token))!["id"]}");
+        Assert.Equal("Taslak", (string?)created["status"]);
+        Assert.Equal("Kırpılacak başlık", (string?)created["title"]);
+        Assert.Equal("Kırpılacak açıklama metni", (string?)created["description"]);
+        Assert.Equal("Destek Birimi", (string?)created["requester"]);
+    }
+
+    [Fact]
+    public async Task Create_assigns_next_code_and_ignores_client_identity_fields()
+    {
+        await using var api = await StartAsync(seed: true);
+        var body = NewWorkBody();
+        body["id"] = "istemci-kimligi";
+        body["code"] = "TLP-500";
+        body["createdAt"] = "2020-01-01T00:00:00.000Z";
+        body["updatedAt"] = "2020-01-02T00:00:00.000Z";
+
+        var before = DateTimeOffset.UtcNow.AddMilliseconds(-1);
+        using var first = await api.SendJsonAsync(HttpMethod.Post, "/api/requests", body.ToJsonString());
+        var after = DateTimeOffset.UtcNow.AddMilliseconds(1);
+        using var second = await api.SendJsonAsync(HttpMethod.Post, "/api/requests", NewWorkBody().ToJsonString());
+
+        var one = JsonNode.Parse(await first.Content.ReadAsStringAsync(Token))!;
+        var two = JsonNode.Parse(await second.Content.ReadAsStringAsync(Token))!;
+        Assert.Equal("TLP-007", (string?)one["code"]);
+        Assert.Equal("TLP-008", (string?)two["code"]);
+        Assert.NotEqual("istemci-kimligi", (string?)one["id"]);
+        Assert.NotEqual((string?)one["id"], (string?)two["id"]);
+        Assert.Equal((string?)one["createdAt"], (string?)one["updatedAt"]);
+        var createdAt = DateTimeOffset.Parse((string)one["createdAt"]!, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(createdAt, before, after);
+        Assert.Equal(404, (int)(await api.Client.GetAsync("/api/requests/istemci-kimligi", Token)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Concurrent_creates_never_share_a_code()
+    {
+        await using var api = await StartAsync(seed: true);
+        const int attempts = 10;
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, attempts).Select(_ =>
+            api.SendJsonAsync(HttpMethod.Post, "/api/requests", NewWorkBody().ToJsonString())));
+
+        try
+        {
+            Assert.All(responses, response =>
+                Assert.Contains(response.StatusCode, new[] { HttpStatusCode.Created, HttpStatusCode.Conflict }));
+            var created = responses.Where(response => response.StatusCode == HttpStatusCode.Created).ToList();
+            Assert.NotEmpty(created);
+            var codes = new List<string>();
+            foreach (var response in created)
+            {
+                codes.Add((string)JsonNode.Parse(await response.Content.ReadAsStringAsync(Token))!["code"]!);
+            }
+
+            Assert.Equal(codes.Count, codes.Distinct().Count());
+            foreach (var conflict in responses.Where(response => response.StatusCode == HttpStatusCode.Conflict))
+            {
+                var text = await conflict.Content.ReadAsStringAsync(Token);
+                Assert.Equal("Talep kodu çakıştı", (string?)JsonNode.Parse(text)!["title"]);
+                AssertNoInternals(text);
+            }
+
+            await using var context = api.Context();
+            Assert.Equal(6 + created.Count, await context.Requests.CountAsync(Token));
+            Assert.Equal(6 + created.Count, await context.Requests.Select(r => r.Code).Distinct().CountAsync(Token));
+        }
+        finally
+        {
+            foreach (var response in responses) response.Dispose();
+        }
+    }
+
+    // ---------------------------------------------------------------- doğrulama (AC-7)
+
+    public static TheoryData<string, string, string> InvalidCreates() => new()
+    {
+        { "başlık 4", """{"title":"  abcd  "}""", "title" },
+        { "başlık 121", $$"""{"title":"{{new string('a', 121)}}"}""", "title" },
+        { "başlık boş", """{"title":"   "}""", "title" },
+        { "açıklama 9", """{"description":"123456789"}""", "description" },
+        { "açıklama 2001", $$"""{"description":"{{new string('a', 2001)}}"}""", "description" },
+        { "açıklama boş", """{"description":" "}""", "description" },
+        { "proje yok", """{"projectId":null}""", "projectId" },
+        { "proje bilinmiyor", """{"projectId":"prj-yok"}""", "projectId" },
+        { "tür", """{"type":"bug"}""", "type" },
+        { "öncelik", """{"priority":"Acil"}""", "priority" },
+        { "durum", """{"status":"Bitti"}""", "status" },
+        { "etki düzeyi", """{"type":"change","details":{"impactLevel":"Kritik"}}""", "details.impactLevel" },
+        { "talep sahibi 121", $$"""{"requester":"{{new string('a', 121)}}"}""", "requester" },
+        { "ayrıntı 2001", $$$"""{"details":{"businessGoal":"{{{new string('a', 2001)}}}"}}""", "details.businessGoal" },
+        { "bitiş tarihi", """{"dueDate":"25.11.2026"}""", "dueDate" },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidCreates))]
+    public async Task Invalid_create_returns_400_with_field_errors_and_writes_nothing(string _, string overrides, string field)
+    {
+        await using var api = await StartAsync(seed: true);
+        var body = NewWorkBody();
+        foreach (var (key, value) in JsonNode.Parse(overrides)!.AsObject().ToList())
+        {
+            body[key] = value?.DeepClone();
+        }
+
+        var before = await api.SnapshotAsync();
+        using var response = await api.SendJsonAsync(HttpMethod.Post, "/api/requests", body.ToJsonString());
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = JsonNode.Parse(await response.Content.ReadAsStringAsync(Token))!;
+        Assert.Equal("Talep doğrulanamadı", (string?)problem["title"]);
+        var message = (string?)problem["errors"]![field]![0];
+        Assert.False(string.IsNullOrWhiteSpace(message));
+        Assert.Matches("[ğüşıöçĞÜŞİÖÇ]|seçin|en |olmalı|bulunamadı", message!);
+        Assert.Equal(before, await api.SnapshotAsync());
+    }
+
+    [Theory]
+    [InlineData("title", 5)]
+    [InlineData("title", 120)]
+    [InlineData("description", 10)]
+    [InlineData("description", 2000)]
+    public async Task Boundary_lengths_are_accepted_on_create_and_update(string field, int length)
+    {
+        await using var api = await StartAsync(seed: true);
+        var body = NewWorkBody();
+        body[field] = new string('a', length);
+
+        using var created = await api.SendJsonAsync(HttpMethod.Post, "/api/requests", body.ToJsonString());
+        using var updated = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/tlp-001",
+            new JsonObject { [field] = new string('b', length) }.ToJsonString());
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("""{"title":"abcd"}""", "title")]
+    [InlineData("""{"description":"çok kısa"}""", "description")]
+    [InlineData("""{"projectId":"prj-yok"}""", "projectId")]
+    [InlineData("""{"status":"Bitti"}""", "status")]
+    [InlineData("""{"title":null}""", "title")]
+    [InlineData("""{"dueDate":"yarın"}""", "dueDate")]
+    public async Task Invalid_update_returns_400_and_changes_nothing(string body, string field)
+    {
+        await using var api = await StartAsync(seed: true);
+        var before = await api.SnapshotAsync();
+
+        using var response = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/tlp-002", body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = JsonNode.Parse(await response.Content.ReadAsStringAsync(Token))!;
+        Assert.NotNull(problem["errors"]![field]);
+        Assert.Equal(before, await api.SnapshotAsync());
+    }
+
+    [Theory]
+    [InlineData("Testing")]
+    [InlineData("Development")]
+    public async Task Malformed_body_returns_400_problem_details_without_internals(string environment)
+    {
+        await using var api = await StartAsync(seed: true, environment);
+        var before = await api.SnapshotAsync();
+
+        foreach (var (method, url) in new[]
+                 {
+                     (HttpMethod.Post, "/api/requests"),
+                     (HttpMethod.Patch, "/api/requests/tlp-001"),
+                     (HttpMethod.Patch, "/api/requests/tlp-001/status"),
+                 })
+        {
+            foreach (var payload in new[] { "{bozuk", "", "[1,2]", "\"metin\"" })
+            {
+                using var response = await api.SendJsonAsync(method, url, payload);
+                var text = await response.Content.ReadAsStringAsync(Token);
+
+                Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"{method} {url} '{payload}': {(int)response.StatusCode} {text}");
+                Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+                Assert.Equal("Geçersiz istek gövdesi", (string?)JsonNode.Parse(text)!["title"]);
+                AssertNoInternals(text);
+            }
+        }
+
+        // Bilinmeyen alanlar yok sayılır.
+        var body = NewWorkBody();
+        body["bilinmeyenAlan"] = "yok sayılır";
+        using var accepted = await api.SendJsonAsync(HttpMethod.Post, "/api/requests", body.ToJsonString());
+        Assert.Equal(HttpStatusCode.Created, accepted.StatusCode);
+        Assert.False(JsonNode.Parse(await accepted.Content.ReadAsStringAsync(Token))!.AsObject().ContainsKey("bilinmeyenAlan"));
+        Assert.Equal(before.Count + 1, (await api.SnapshotAsync()).Count);
+    }
+
+    // ---------------------------------------------------------------- düzenleme (AC-8)
+
+    [Fact]
+    public async Task Update_changes_only_sent_fields()
+    {
+        await using var api = await StartAsync(seed: true);
+        var original = await api.GetJsonAsync("/api/requests/tlp-002");
+
+        using var response = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/tlp-002",
+            """{"title":"  Güncellenmiş başlık  ","priority":"Düşük","projectId":"prj-104","code":"TLP-900","createdAt":"2020-01-01T00:00:00.000Z"}""");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var updated = await api.GetJsonAsync("/api/requests/tlp-002");
+        Assert.Equal("Güncellenmiş başlık", (string?)updated["title"]);
+        Assert.Equal("Düşük", (string?)updated["priority"]);
+        Assert.Equal("prj-104", (string?)updated["projectId"]);
+        foreach (var unchanged in new[] { "id", "code", "createdAt", "type", "description", "requester", "status", "dueDate", "details" })
+        {
+            Assert.True(JsonNode.DeepEquals(original[unchanged], updated[unchanged]), unchanged);
+        }
+
+        Assert.True(string.CompareOrdinal((string)updated["updatedAt"]!, (string)original["updatedAt"]!) > 0);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(await response.Content.ReadAsStringAsync(Token)), updated));
+    }
+
+    [Fact]
+    public async Task Update_type_change_resets_details()
+    {
+        await using var api = await StartAsync(seed: true);
+
+        using var toNew = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/tlp-002", """{"type":"new"}""");
+        using var sameType = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/tlp-001", """{"type":"new","title":"Aynı tür, yeni başlık"}""");
+        using var toChange = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/tlp-004", """{"type":"change"}""");
+
+        Assert.Equal(HttpStatusCode.OK, toNew.StatusCode);
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""{"businessGoal":"","targetUsers":"","expectedBenefit":""}"""),
+            (await api.GetJsonAsync("/api/requests/tlp-002"))["details"]));
+        var seedDetails = SeedRequestsJson().Single(item => (string)item!["id"]! == "tlp-001")!["details"];
+        Assert.True(JsonNode.DeepEquals(seedDetails, (await api.GetJsonAsync("/api/requests/tlp-001"))["details"]));
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""{"affectedSystem":"","currentBehavior":"","desiredBehavior":"","changeReason":"","impactLevel":"Orta"}"""),
+            (await api.GetJsonAsync("/api/requests/tlp-004"))["details"]));
+    }
+
+    [Fact]
+    public async Task Update_null_due_date_removes_it()
+    {
+        await using var api = await StartAsync(seed: true);
+        Assert.NotNull((await api.GetJsonAsync("/api/requests/tlp-001"))["dueDate"]);
+
+        using var response = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/tlp-001", """{"dueDate":null}""");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False((await api.GetJsonAsync("/api/requests/tlp-001")).AsObject().ContainsKey("dueDate"));
+    }
+
+    [Fact]
+    public async Task Update_unknown_id_returns_404()
+    {
+        await using var api = await StartAsync(seed: true);
+        var before = await api.SnapshotAsync();
+
+        using var response = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/olmayan", """{"title":"Geçerli başlık"}""");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var text = await response.Content.ReadAsStringAsync(Token);
+        Assert.Equal("Talep bulunamadı", (string?)JsonNode.Parse(text)!["title"]);
+        AssertNoInternals(text);
+        Assert.Equal(before, await api.SnapshotAsync());
+    }
+
+    // ---------------------------------------------------------------- durum (AC-9)
+
+    [Fact]
+    public async Task Set_status_changes_only_status_and_updated_at()
+    {
+        await using var api = await StartAsync(seed: true);
+        var original = await api.GetJsonAsync("/api/requests/tlp-003");
+
+        using var response = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/tlp-003/status",
+            """{"status":"Testte","title":"Bu alan yok sayılır"}""");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var updated = await api.GetJsonAsync("/api/requests/tlp-003");
+        Assert.Equal("Testte", (string?)updated["status"]);
+        Assert.True(string.CompareOrdinal((string)updated["updatedAt"]!, (string)original["updatedAt"]!) > 0);
+        foreach (var (key, value) in original.AsObject())
+        {
+            if (key is "status" or "updatedAt") continue;
+            Assert.True(JsonNode.DeepEquals(value, updated[key]), key);
+        }
+    }
+
+    [Fact]
+    public async Task Set_status_rejects_unknown_status_and_unknown_id()
+    {
+        await using var api = await StartAsync(seed: true);
+        var before = await api.SnapshotAsync();
+
+        using var invalid = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/tlp-003/status", """{"status":"Bitti"}""");
+        using var missing = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/tlp-003/status", "{}");
+        using var unknown = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/olmayan/status", """{"status":"Testte"}""");
+
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Equal("Geçersiz durum.", (string?)JsonNode.Parse(await invalid.Content.ReadAsStringAsync(Token))!["errors"]!["status"]![0]);
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(before, await api.SnapshotAsync());
+    }
+
     // ---------------------------------------------------------------- yardımcılar
 
     private static void AssertNoInternals(string text)
@@ -156,6 +545,23 @@ public sealed class RequestsApiTests(PostgresFixture postgres)
                 Content = new StringContent(json, Encoding.UTF8, "application/json"),
             };
             return await Client.SendAsync(request, Token);
+        }
+
+        public async Task<JsonNode> GetJsonAsync(string url)
+        {
+            using var response = await Client.GetAsync(url, Token);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return JsonNode.Parse(await response.Content.ReadAsStringAsync(Token))!;
+        }
+
+        /// <summary>Tüm talep satırlarının metin hâli — "hiçbir şey değişmedi" kanıtı için.</summary>
+        public async Task<List<string>> SnapshotAsync()
+        {
+            await using var context = Context();
+            var rows = await context.Requests.AsNoTracking().OrderBy(r => r.Id).ToListAsync(Token);
+            return rows.Select(r => string.Join("|", r.Id, r.Code, r.ProjectId, r.Type, r.Title, r.Description,
+                r.Requester, r.Priority, r.Status, r.CreatedAt.ToString("O"), r.UpdatedAt.ToString("O"),
+                r.DueDate?.ToString("O") ?? "-", r.Details)).ToList();
         }
 
         public async ValueTask DisposeAsync()
