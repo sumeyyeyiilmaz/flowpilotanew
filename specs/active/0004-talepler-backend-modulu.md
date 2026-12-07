@@ -61,7 +61,7 @@ none — no user interface (ekranlar bu spec'te değişmez; Talepler ekranı spe
 - Talep sahibi, bitiş tarihi ve türe özel ayrıntı alanları isteğe bağlıdır (bugünkü form gibi);
   ayrıntı metinleri boş olabilir. Düzenleme ayrıntı alanlarını değiştirmez (bugünkü davranış; yalnızca
   tür değişimi sıfırlar).
-- Kod üretimi: mevcut en yüksek `TLP` numarası + 1, üç haneli sıfır dolgulu (`TLP-008`);
+- Kod üretimi: mevcut en yüksek `TLP` numarası + 1, üç haneli sıfır dolgulu (`TLP-007`);
   999'dan sonra hane sayısı büyür. Kod benzersizliği veritabanında garantidir (G6).
 - Sunucunun ürettiği kimlik benzersiz bir metindir; biçimi sözleşme değildir. Seed kayıtları kendi
   kimliklerini (`tlp-001`…) korur (G7).
@@ -74,6 +74,8 @@ none — no user interface (ekranlar bu spec'te değişmez; Talepler ekranı spe
   frontend seed'i değişmez; eşlik testle korunur (projelerdeki gibi).
 - Frontend değişmez; tarayıcı verisine (`localStorage`) dokunulmaz (clarify 6 — 0005/0006'da).
 - Self-critique G1–G7 işlendi; spec onayı: Sümeyye Yılmaz, 2026-12-07.
+- R-08 (2026-12-07): frontend seed'inde 7 değil 6 talep var — AC-2 sayısı 6, AC-6 ve kod örneği
+  `TLP-007`/`TLP-008` olarak düzeltildi (analist sayım hatası; davranış değişmedi) — Sümeyye Yılmaz, 2026-12-07.
 - Kapsam dışı: talep silme, sayfalama, sunucu tarafı filtreleme/arama, analiz/gereksinim/agile
   modülleri, kimlik doğrulama, çakışma tespiti, OpenAPI arayüzü, dağıtım.
 
@@ -82,8 +84,8 @@ none — no user interface (ekranlar bu spec'te değişmez; Talepler ekranı spe
 - [ ] AC-1 — Boş bir veritabanında migration'lar talepler şemasını oluşturur; ikinci kez
   uygulanınca değişiklik olmaz; spec 0002 şemasında proje verisi bulunan bir veritabanına
   uygulanınca projeler (sayı ve alanlar) aynı kalır.
-- [ ] AC-2 — Geliştirme seed'i yüklendiğinde veritabanındaki talepler frontend seed'indeki 7
-  taleple birebir aynıdır (kimlik, kod, proje, tür, tüm alanlar, ayrıntılar, tarih metinleri);
+- [ ] AC-2 — Geliştirme seed'i yüklendiğinde veritabanındaki talepler frontend seed'indeki 6
+  taleple (TLP-001…TLP-006) birebir aynıdır (kimlik, kod, proje, tür, tüm alanlar, ayrıntılar, tarih metinleri);
   seed ikinci kez yüklenince talep sayısı değişmez.
 - [ ] AC-3 — Liste uç noktası tüm talepleri koda göre artan sırada, `WorkRequest` alan
   adlarıyla 200 ile döndürür; hiç talep yokken 200 ve boş dizi döner.
@@ -92,8 +94,8 @@ none — no user interface (ekranlar bu spec'te değişmez; Talepler ekranı spe
 - [ ] AC-5 — Geçerli bir "Yeni İş Talebi" ve geçerli bir "Mevcut Sistem Değişikliği" oluşturma
   isteği 201 ile oluşturulan talebi döndürür; kayıt sonradan tek talep uç noktasıyla aynı
   değerlerle okunur; durum verilmediğinde "Taslak"tır; başlık ve açıklama kırpılmıştır.
-- [ ] AC-6 — Oluşturmada kod, son koddan bir sonrakidir (seed'den sonra `TLP-008`, ardından
-  `TLP-009`); istemcinin gönderdiği `id`, `code`, `createdAt`, `updatedAt` yok sayılır;
+- [ ] AC-6 — Oluşturmada kod, son koddan bir sonrakidir (seed'den sonra `TLP-007`, ardından
+  `TLP-008`); istemcinin gönderdiği `id`, `code`, `createdAt`, `updatedAt` yok sayılır;
   `createdAt` ile `updatedAt` eşittir ve isteğin zamanıdır. Aynı anda gelen oluşturma
   istekleri aynı kodu almaz: kod çakışmasında istek 409 döner ve kayıt oluşmaz (G6).
 - [ ] AC-7 — Oluşturma ve düzenlemede sınır değerleri: başlık kırpıldıktan sonra 4 ve 121
