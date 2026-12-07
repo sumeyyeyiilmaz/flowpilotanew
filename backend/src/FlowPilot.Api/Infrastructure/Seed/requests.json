@@ -1,0 +1,120 @@
+[
+  {
+    "id": "tlp-001",
+    "code": "TLP-001",
+    "projectId": "prj-101",
+    "type": "new",
+    "title": "Self-servis fatura görüntüleme",
+    "description": "Müşterilerin geçmiş faturalarını portal üzerinden görüntüleyip indirebilmesi.",
+    "requester": "Müşteri Hizmetleri Birimi",
+    "priority": "Yüksek",
+    "status": "Analizde",
+    "createdAt": "2026-10-06T08:00:00.000Z",
+    "updatedAt": "2026-10-20T13:15:00.000Z",
+    "dueDate": "2026-11-25T00:00:00.000Z",
+    "details": {
+      "businessGoal": "Fatura kaynaklı destek çağrılarını azaltmak.",
+      "targetUsers": "Bireysel ve kurumsal portal kullanıcıları",
+      "expectedBenefit": "Fatura talebiyle ilgili çağrılarda belirgin azalma ve müşteri memnuniyetinde artış."
+    }
+  },
+  {
+    "id": "tlp-002",
+    "code": "TLP-002",
+    "projectId": "prj-101",
+    "type": "change",
+    "title": "Girişte çok faktörlü doğrulama",
+    "description": "Portal girişine ikinci doğrulama adımı eklenmesi.",
+    "requester": "Bilgi Güvenliği Birimi",
+    "priority": "Kritik",
+    "status": "Onaylandı",
+    "createdAt": "2026-09-22T09:30:00.000Z",
+    "updatedAt": "2026-10-14T10:00:00.000Z",
+    "dueDate": "2026-11-20T00:00:00.000Z",
+    "details": {
+      "affectedSystem": "Müşteri Portalı – Giriş modülü",
+      "currentBehavior": "Kullanıcılar yalnızca kullanıcı adı ve parola ile giriş yapıyor.",
+      "desiredBehavior": "Parola doğrulamasından sonra tek kullanımlık kod ile ikinci doğrulama yapılması.",
+      "changeReason": "Hesap güvenliğinin artırılması ve güvenlik politikasına uyum.",
+      "impactLevel": "Yüksek"
+    }
+  },
+  {
+    "id": "tlp-003",
+    "code": "TLP-003",
+    "projectId": "prj-104",
+    "type": "change",
+    "title": "Sipariş onay süresinin kısaltılması",
+    "description": "Belirli tutarın altındaki siparişlerin otomatik onaylanması.",
+    "requester": "Satış Operasyonları Birimi",
+    "priority": "Yüksek",
+    "status": "Analizde",
+    "createdAt": "2026-10-01T07:45:00.000Z",
+    "updatedAt": "2026-10-28T15:40:00.000Z",
+    "dueDate": "2026-12-01T00:00:00.000Z",
+    "details": {
+      "affectedSystem": "Sipariş Yönetim Sistemi – Onay akışı",
+      "currentBehavior": "Tüm siparişler tutardan bağımsız olarak manuel onaya düşüyor.",
+      "desiredBehavior": "Eşik tutarın altındaki siparişler kurallara göre otomatik onaylanmalı.",
+      "changeReason": "Onay kuyruğunda biriken siparişler teslimat sürelerini uzatıyor.",
+      "impactLevel": "Orta"
+    }
+  },
+  {
+    "id": "tlp-004",
+    "code": "TLP-004",
+    "projectId": "prj-104",
+    "type": "new",
+    "title": "Toplu sipariş içe aktarma",
+    "description": "Kurumsal müşterilerin çok sayıda siparişi dosya ile tek seferde iletebilmesi.",
+    "requester": "Kurumsal Satış Birimi",
+    "priority": "Orta",
+    "status": "Değerlendirmede",
+    "createdAt": "2026-10-21T11:00:00.000Z",
+    "updatedAt": "2026-10-21T11:00:00.000Z",
+    "details": {
+      "businessGoal": "Kurumsal siparişlerde manuel veri girişini azaltmak.",
+      "targetUsers": "Kurumsal müşteri kullanıcıları ve satış temsilcileri",
+      "expectedBenefit": "Sipariş giriş süresinin kısalması ve veri giriş hatalarının azalması."
+    }
+  },
+  {
+    "id": "tlp-005",
+    "code": "TLP-005",
+    "projectId": "prj-107",
+    "type": "change",
+    "title": "Çevrimdışı form senkronizasyonu",
+    "description": "Bağlantı yokken doldurulan formların bağlantı gelince güvenilir biçimde gönderilmesi.",
+    "requester": "Saha Operasyonları Birimi",
+    "priority": "Yüksek",
+    "status": "Testte",
+    "createdAt": "2026-09-08T06:30:00.000Z",
+    "updatedAt": "2026-11-02T09:20:00.000Z",
+    "dueDate": "2026-11-18T00:00:00.000Z",
+    "details": {
+      "affectedSystem": "Mobil Saha Uygulaması – Form modülü",
+      "currentBehavior": "Bağlantı koptuğunda doldurulan form kaybolabiliyor.",
+      "desiredBehavior": "Form cihazda saklanmalı ve bağlantı geldiğinde otomatik gönderilmeli.",
+      "changeReason": "Kırsal bölgelerde veri kaybı yaşanıyor.",
+      "impactLevel": "Orta"
+    }
+  },
+  {
+    "id": "tlp-006",
+    "code": "TLP-006",
+    "projectId": "prj-112",
+    "type": "new",
+    "title": "Haftalık yönetici özet raporu",
+    "description": "Temel operasyon göstergelerinin haftalık özet olarak sunulması.",
+    "requester": "Yönetim Ofisi",
+    "priority": "Orta",
+    "status": "Taslak",
+    "createdAt": "2026-11-03T08:10:00.000Z",
+    "updatedAt": "2026-11-03T08:10:00.000Z",
+    "details": {
+      "businessGoal": "Yöneticilerin haftalık durumu tek ekrandan görebilmesi.",
+      "targetUsers": "Birim yöneticileri",
+      "expectedBenefit": "Raporlama için harcanan manuel eforun azalması."
+    }
+  }
+]

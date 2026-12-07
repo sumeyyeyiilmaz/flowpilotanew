@@ -11,5 +11,6 @@
   <ItemGroup>
     <!-- Geliştirme seed'i derlemeye gömülür (DevelopmentSeeder). -->
     <EmbeddedResource Include="Infrastructure/Seed/projects.json" LogicalName="FlowPilot.Api.Infrastructure.Seed.projects.json" />
+    <EmbeddedResource Include="Infrastructure/Seed/requests.json" LogicalName="FlowPilot.Api.Infrastructure.Seed.requests.json" />
   </ItemGroup>
 </Project>
