@@ -20,8 +20,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: paylaşılan parçayı `components/common`'a taşıyan refactor (davranış değişmez) — Deferred by: Sümeyye Yılmaz, 2026-11-27, mevcut kod; bootstrap'ta yalnızca kayda geçirildi
 - **B-3** — Yasak bağımlılıklar (docs/architecture.md 1–6) yalnızca review ile uygulanıyor — Source: bootstrap 2026-11-27 — Severity: Medium
   — Recommendation: ESLint `no-restricted-imports` / `no-restricted-globals` (localStorage) kuralları; sonra docs/conventions.md "Enforced by tooling"e taşı — Deferred by: Sümeyye Yılmaz, 2026-11-27, lint yapılandırması kod değişikliği
-- **B-4** — GitHub'da `main` için dal koruması yok (PR ve yeşil CI zorunlu değil) — Source: bootstrap 2026-11-27 — Severity: Medium
-  — Recommendation: GitHub ayarlarında `main` koruması: PR zorunlu, `check` ve `doctor` işleri zorunlu durum kontrolü — Deferred by: Sümeyye Yılmaz, 2026-11-27, GitHub ayarı insanın yapacağı iş
 - **B-5** — Entegrasyon fixture'ının artık temizliği aynı sunucudaki canlı bir koşunun `flowpilot_test_*` veritabanlarını da siler (eşzamanlı koşuda aralıklı kırmızı) — Source: spec 0002, review round 1 (`backend/tests/FlowPilot.IntegrationTests/PostgresFixture.cs:34-40,81`) — Severity: Low
   — Recommendation: veritabanı adına zaman damgası (`flowpilot_test_<yyyyMMddHHmmss>_<guid>`), yalnızca belirli süreden (ör. 1 saat) eski olanları sil — Deferred by: Sümeyye Yılmaz, 2026-12-01, CI'da etkisiz (job başına ayrı servis); yerelde docs/testing.md notu yeterli
 - **B-6** — `AllowedHosts: "localhost"` 127.0.0.1 ve konteyner servis adıyla gelen istekleri reddeder (400) — Source: spec 0002, review round 1 (`backend/src/FlowPilot.Api/appsettings.json:8`) — Severity: Info
@@ -30,8 +28,9 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: koşu sonrası `flowpilot_test_*` sayı sorgusunu check adımına ya da bir teste bağla — Deferred by: Sümeyye Yılmaz, 2026-12-02, kriter gözlemle kanıtlı; otomasyon sonraki backend spec'ine
 - **B-8** — AC-10 grep deseni (`password=`) JSON `"Password": "…"` ve `Pwd=` yazımlarını kaçırır — Source: spec 0002, VERIFY round 1 (plan A-2) — Severity: Info
   — Recommendation: CI'a gizli tarayıcı (ör. gitleaks) — Deferred by: Sümeyye Yılmaz, 2026-12-02, HEAD geniş `git grep -i password` ile de temiz
+- **B-9** — `src/proxy.test.ts` geçiş testi yalnızca "404 değil" diyor; 500 ya da beklenmeyen rewrite da geçer — Source: BUG-001, review round 1 (`src/proxy.test.ts:12`) — Severity: Info
+  — Recommendation: geçişte `x-middleware-next === "1"`, 404'te `x-middleware-rewrite` `/__flowpilot-bulunamadi` ile biter de doğrulansın — Deferred by: Sümeyye Yılmaz, 2026-12-02, koruyucu test; hata testini etkilemiyor
 - **B-10** — Projeler listesindeki kartların Link prefetch'i proxy üzerinden her detay için API'ye istek atar; API asılıyken bu istekler de 10 sn asılı kalır, yük kart sayısıyla artar — Source: spec 0003, VERIFY round 1 (`src/proxy.ts`, `src/components/projects/project-list.tsx`) — Severity: Info
   — Recommendation: proxy'de prefetch isteklerinde (`next-router-prefetch` / `purpose: prefetch` başlığı) API kontrolünü atla ya da kartlarda `prefetch={false}`; proje sayısı büyüyünce ele al — Deferred by: Sümeyye Yılmaz, 2026-12-07, yerelde 5 kart için etkisiz
 - **B-11** — Uygulama içinden bilinmeyen proje kimliğine gidince 404 sayfası tam sayfa yüklemeyle gelir ve sekme başlığı "FlowPilot" olur — Source: spec 0003, VERIFY round 1 (`src/proxy.ts`, `src/app/projeler/[projeId]/page.tsx`) — Severity: Info
   — Recommendation: 404 sayfasına anlamlı başlık (`not-found` metadata); istemci gezinmesinde proxy rewrite davranışını incele — Deferred by: Sümeyye Yılmaz, 2026-12-07, AC-8'in istediği 404 sayfası gösteriliyor
-

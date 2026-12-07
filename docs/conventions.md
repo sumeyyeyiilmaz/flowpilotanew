@@ -85,6 +85,9 @@
 - PostgreSQL bağlantı dizelerinde `Host=localhost` değil `Host=127.0.0.1`: Windows'ta `localhost`
   önce `::1`'e çözülür, compose yalnızca 127.0.0.1'de dinler → her bağlantı yavaşlar, ara sıra
   zaman aşımı (`NpgsqlException: The operation has timed out`) — from plan 0002 fix-4, 2026-12-02.
+- Proxy'de (`src/proxy.ts`) `request.nextUrl.pathname` çözülmemiş gelir ve matcher bozuk yüzde
+  kodlamasını (`%E0%A4%A`) da eşler; `decodeURIComponent` korumasız çağrılmaz (`URIError` → 500)
+  — from BUG-001, 2026-12-02.
 - `fetch`'e `signal` (ör. `AbortController` zaman aşımı) verilince Next aynı render'daki istekleri
   birleştirmez; `generateMetadata` ile sayfa aynı veriyi ayrı ayrı çeker ve birbiriyle çelişebilir.
   Aynı render'da paylaşılan okumayı React `cache()` ile sar — from plan 0003 fix-1, 2026-12-04.
