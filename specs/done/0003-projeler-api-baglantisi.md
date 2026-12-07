@@ -1,6 +1,6 @@
 # Spec 0003 — Projeler ekranlarını backend'e bağlama (liste ve detay)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0003-plan.md`
 - Self-critique: done
@@ -80,47 +80,47 @@ veya düzenleme, tarayıcıdaki demo verisinin yapısında değişiklik.
 
 ## Acceptance criteria
 
-- [ ] AC-1 — API çalışırken Projeler sayfası API'nin döndürdüğü tüm projeleri koda göre artan
+- [x] AC-1 — API çalışırken Projeler sayfası API'nin döndürdüğü tüm projeleri koda göre artan
   sırada gösterir; her kartta kod, ad, açıklama, sorumlu, durum rozeti ve hedef tarih API'deki
   değerle aynıdır.
-- [ ] AC-2 — Veritabanında bir projenin adı ve durumu değiştirildikten sonra liste ve detay sayfası
+- [x] AC-2 — Veritabanında bir projenin adı ve durumu değiştirildikten sonra liste ve detay sayfası
   yeniden açıldığında yeni değerler görünür; tarayıcıdaki demo verisindeki proje değişmeden kalır.
-- [ ] AC-3 — Kartlardaki talep / analiz / gereksinim / açık hata sayıları, detaydaki dört sayı
+- [x] AC-3 — Kartlardaki talep / analiz / gereksinim / açık hata sayıları, detaydaki dört sayı
   kartı, talep listesi ve Tümü / Yeni İş / Değişiklik filtresi, aynı tarayıcı verisiyle bu
   değişiklikten önceki değerlerin aynısını gösterir.
-- [ ] AC-4 — API boş liste döndürdüğünde Projeler sayfası "Henüz proje yok" boş durumunu durum
+- [x] AC-4 — API boş liste döndürdüğünde Projeler sayfası "Henüz proje yok" boş durumunu durum
   mesajı olarak gösterir; hata mesajı göstermez.
-- [ ] AC-5 — API'ye ulaşılamazken, API başarısız bir durum kodu (2xx dışı) döndürürken, yanıt
+- [x] AC-5 — API'ye ulaşılamazken, API başarısız bir durum kodu (2xx dışı) döndürürken, yanıt
   bozuk/beklenen biçimde değilken veya API 10 saniye içinde yanıt vermezken Projeler sayfası
   "Projeler yüklenemedi" hata durumunu (ekran okuyucuya duyurulan) ve "Tekrar dene" düğmesini
   gösterir; sayfa çökmez ve tarayıcıdaki proje verisi gösterilmez. API yeniden erişilebilir
   olunca "Tekrar dene" (fare veya klavye) sayfa yenilenmeden listeyi yükler.
-- [ ] AC-6 — API yanıtı gelene kadar liste ve detay, `aria-busy="true"` ve açıklayıcı etiket
+- [x] AC-6 — API yanıtı gelene kadar liste ve detay, `aria-busy="true"` ve açıklayıcı etiket
   taşıyan yükleniyor iskeletini gösterir.
-- [ ] AC-7 — Var olan bir projenin detay adresi doğrudan açıldığında ve listeden tıklanarak
+- [x] AC-7 — Var olan bir projenin detay adresi doğrudan açıldığında ve listeden tıklanarak
   gelindiğinde proje bilgileri API'deki değerlerle gösterilir; tarayıcı sekmesinin başlığı
   API'deki proje adını içerir.
-- [ ] AC-8 — API'de bulunmayan bir kimlikle detay adresi doğrudan açıldığında HTTP 404 ve standart
+- [x] AC-8 — API'de bulunmayan bir kimlikle detay adresi doğrudan açıldığında HTTP 404 ve standart
   404 sayfası döner; uygulama içi gezinmede de 404 sayfası gösterilir. Bozuk yüzde kodlamalı
   kimlik 500 değil 404 verir (BUG-001 korunur). Bilinen-kimlik kararı API verisine dayanır: API'ye
   eklenmiş, tarayıcı başlangıç verisinde olmayan bir kimlik 404 vermez.
-- [ ] AC-9 — Detay adresi açılırken API'ye ulaşılamıyorsa, API 404 dışında başarısız bir durum
+- [x] AC-9 — Detay adresi açılırken API'ye ulaşılamıyorsa, API 404 dışında başarısız bir durum
   kodu döndürüyorsa, yanıt bozuksa veya API 10 saniye içinde yanıt vermiyorsa 404 sayfası değil,
   "Proje yüklenemedi" hata durumu, "Tekrar dene" düğmesi ve "Projeler" bağlantısı gösterilir;
   sayfa çökmez, HTTP durum kodu 404 değildir ve sekme başlığı "Proje bulunamadı" değil genel
   "Proje" başlığıdır.
-- [ ] AC-10 — API'de olup tarayıcı demo verisinde olmayan bir projenin detayı proje bilgilerini
+- [x] AC-10 — API'de olup tarayıcı demo verisinde olmayan bir projenin detayı proje bilgilerini
   gösterir; dört sayı kartı 0'dır ve talep listesi boş durumdadır; "Proje demo verisinde
   bulunamadı" mesajı gösterilmez.
-- [ ] AC-11 — API kapalıyken Genel Bakış, Talepler, Analiz, Sprint planlama, Pano ve Metrikler
+- [x] AC-11 — API kapalıyken Genel Bakış, Talepler, Analiz, Sprint planlama, Pano ve Metrikler
   ekranları bugünkü gibi açılır ve tarayıcı verisiyle çalışır.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
