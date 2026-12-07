@@ -1,52 +1,39 @@
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { LoadError } from "@/components/projects/load-error";
 import { ProjectDetail } from "@/components/projects/project-detail";
-import { createSeedState } from "@/lib/demo/seed";
+import { ProjectDetailSkeleton } from "@/components/projects/project-skeletons";
+import { fetchProject } from "@/lib/api/projects";
 
-// Demoda proje oluşturma yok; geçerli proje kimlikleri sentetik başlangıç verisinden gelir.
-// Bilinmeyen kimlikler için gerçek HTTP 404, sayfa çizilmeden önce src/proxy.ts tarafından döndürülür.
-const seedProjects = createSeedState().projects;
+// Proje kaydı her istekte API'den gelir (spec 0003). Bilinmeyen kimlikler için gerçek HTTP 404,
+// sayfa çizilmeden önce src/proxy.ts tarafından (yine API'ye sorularak) döndürülür.
 
-export function generateStaticParams() {
-  return seedProjects.map((project) => ({ projeId: project.id }));
-}
+// fetchProject zaman aşımı için `signal` verir; bu Next'in istek birleştirmesini kapatır. cache()
+// başlık (generateMetadata) ile içeriğin aynı render'da tek isteği paylaşmasını sağlar — ikisi
+// birbiriyle çelişemez (plan 0003, review L-1).
+const getProject = cache(fetchProject);
 
 export async function generateMetadata({ params }: PageProps<"/projeler/[projeId]">): Promise<Metadata> {
   const { projeId } = await params;
-  const project = seedProjects.find((p) => p.id === projeId);
-  return { title: project ? project.name : "Proje bulunamadı" };
+  const result = await getProject(projeId);
+  if (result.kind === "ok") return { title: result.data.name };
+  return { title: result.kind === "not-found" ? "Proje bulunamadı" : "Proje" };
 }
 
 export default function Page({ params }: PageProps<"/projeler/[projeId]">) {
   return (
-    <Suspense fallback={<ProjectDetailFallback />}>
+    <Suspense fallback={<ProjectDetailSkeleton />}>
       <ProjectDetailForParams params={params} />
     </Suspense>
   );
 }
 
-async function ProjectDetailForParams({ params }: { params: PageProps<"/projeler/[projeId]">["params"] }) {
+export async function ProjectDetailForParams({ params }: { params: PageProps<"/projeler/[projeId]">["params"] }) {
   const { projeId } = await params;
+  const result = await getProject(projeId);
   // Proxy atlanırsa (ör. istemci tarafı gezinme) ikinci güvenlik ağı.
-  if (!seedProjects.some((p) => p.id === projeId)) notFound();
-  return <ProjectDetail projectId={projeId} />;
-}
-
-function ProjectDetailFallback() {
-  return (
-    <div className="flex animate-pulse flex-col gap-6" aria-busy="true" aria-label="Proje yükleniyor">
-      <div className="flex flex-col gap-3">
-        <div className="h-4 w-20 rounded bg-muted" />
-        <div className="h-7 w-64 max-w-full rounded bg-muted" />
-        <div className="h-4 w-96 max-w-full rounded bg-muted" />
-      </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="h-[74px] rounded-xl bg-muted" />
-        ))}
-      </div>
-      <div className="h-64 rounded-xl bg-muted" />
-    </div>
-  );
+  if (result.kind === "not-found") notFound();
+  if (result.kind === "error") return <LoadError message="Proje yüklenemedi" backLink />;
+  return <ProjectDetail project={result.data} />;
 }

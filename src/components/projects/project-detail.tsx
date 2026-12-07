@@ -7,29 +7,21 @@ import { ProjectStatusBadge } from "@/components/common/status-badges";
 import { RequestList } from "@/components/requests/request-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getProject, getProjectStats, getRequestsByProject } from "@/lib/demo/selectors";
+import { getProjectStats, getRequestsByProject } from "@/lib/demo/selectors";
 import { useDemoState } from "@/lib/demo/store";
-import type { RequestType } from "@/lib/domain/types";
+import type { Project, RequestType } from "@/lib/domain/types";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Filter = "all" | RequestType;
 
-export function ProjectDetail({ projectId }: { projectId: string }) {
+/**
+ * Proje kaydı API'den prop olarak gelir (spec 0003). Sayılar, talep listesi ve filtre tarayıcıdaki
+ * demo verisinden; projenin demo verisinde karşılığı yoksa sayılar sıfır, liste boştur (AC-10).
+ */
+export function ProjectDetail({ project }: { project: Project }) {
   const state = useDemoState();
   const [filter, setFilter] = useState<Filter>("all");
-  const project = getProject(state, projectId);
-
-  // Proje kimliği sunucuda doğrulanır; bu durum yalnızca bozuk tarayıcı verisinde oluşabilir.
-  if (!project) {
-    return (
-      <Card>
-        <CardContent className="py-12 text-center text-sm text-muted-foreground">
-          Proje demo verisinde bulunamadı. Kenar çubuğundaki “Demo verisini sıfırla” ile başlangıç verisine dönebilirsiniz.
-        </CardContent>
-      </Card>
-    );
-  }
 
   const stats = getProjectStats(state, project.id);
   const requests = getRequestsByProject(state, project.id);
