@@ -78,6 +78,10 @@ describe("fetchProjects", () => {
     expect(await fetchProjects()).toEqual({ kind: "error" });
   });
 
+  it("zaman aşımı sözleşmedeki 10 saniyedir (AC-5, AC-9; VERIFY F-1)", () => {
+    expect(API_TIMEOUT_MS).toBe(10_000);
+  });
+
   it("10 saniye içinde yanıt gelmezse isteği iptal eder ve error döndürür", async () => {
     vi.useFakeTimers();
     fetchMock.mockImplementation(hangingFetch);
