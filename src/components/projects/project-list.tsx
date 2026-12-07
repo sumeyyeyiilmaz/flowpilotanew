@@ -6,14 +6,29 @@ import { ProjectStatusBadge } from "@/components/common/status-badges";
 import { Card, CardContent } from "@/components/ui/card";
 import { getProjectStats } from "@/lib/demo/selectors";
 import { useDemoState } from "@/lib/demo/store";
+import type { Project } from "@/lib/domain/types";
 import { formatDate } from "@/lib/format";
 
-export function ProjectList() {
+/**
+ * Proje kayıtları API'den prop olarak gelir (spec 0003); talep/analiz/gereksinim/hata sayıları
+ * tarayıcıdaki demo verisinden hesaplanmaya devam eder.
+ */
+export function ProjectList({ projects }: { projects: Project[] }) {
   const state = useDemoState();
+
+  if (projects.length === 0) {
+    return (
+      <Card>
+        <CardContent role="status" className="py-12 text-center text-sm text-muted-foreground">
+          Henüz proje yok
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {state.projects.map((project) => {
+      {projects.map((project) => {
         const stats = getProjectStats(state, project.id);
         const metrics = [
           { label: "Talep", value: stats.requests },

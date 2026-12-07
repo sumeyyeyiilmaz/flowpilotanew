@@ -148,6 +148,22 @@ npm run dev
 
 Uygulama http://localhost:3000 adresinde açılır. İlk açılışta sentetik demo verisiyle başlar; yapılan değişiklikler tarayıcıda saklanır. Başlangıç verisine dönmek için sol menünün altındaki **Demo verisini sıfırla** düğmesi kullanılabilir.
 
+### Backend (Projeler ekranları için)
+
+**Projeler** listesi ve proje detayı proje bilgilerini backend API'sinden okur (spec 0003). API
+çalışmıyorsa bu iki ekran "yüklenemedi" hatası ve **Tekrar dene** düğmesi gösterir; diğer ekranlar
+API olmadan tarayıcı verisiyle çalışır.
+
+```bash
+docker compose up -d postgres                       # .env.example → .env (parola)
+cd backend
+ASPNETCORE_ENVIRONMENT=Development Database__Password=<.env'deki parola> \
+  dotnet run --project src/FlowPilot.Api   # http://localhost:5080 — açılışta migration + seed
+```
+
+API başka bir adresteyse frontend için `FLOWPILOT_API_URL` ortam değişkenini verin (varsayılan
+`http://localhost:5080`; `127.0.0.1` değil — backend yalnızca `localhost` Host başlığını kabul eder).
+
 ### Kontroller ve production derlemesi
 
 ```bash

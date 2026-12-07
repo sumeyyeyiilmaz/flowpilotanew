@@ -88,6 +88,9 @@
 - Proxy'de (`src/proxy.ts`) `request.nextUrl.pathname` çözülmemiş gelir ve matcher bozuk yüzde
   kodlamasını (`%E0%A4%A`) da eşler; `decodeURIComponent` korumasız çağrılmaz (`URIError` → 500)
   — from BUG-001, 2026-12-02.
+- `fetch`'e `signal` (ör. `AbortController` zaman aşımı) verilince Next aynı render'daki istekleri
+  birleştirmez; `generateMetadata` ile sayfa aynı veriyi ayrı ayrı çeker ve birbiriyle çelişebilir.
+  Aynı render'da paylaşılan okumayı React `cache()` ile sar — from plan 0003 fix-1, 2026-12-04.
 
 ## Enforced by tooling
 - TypeScript `strict` (`tsc --noEmit`, check `typecheck` adımı).
