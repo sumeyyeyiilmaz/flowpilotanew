@@ -203,6 +203,25 @@ describe("Kayıt hatası ve bekleme (AC-10)", () => {
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
+  it("kayıt sürerken Analizleri aç bağlantısı formu kapatmaz ve sayfadan ayrılmaz (review L-1)", async () => {
+    const pending = deferred<unknown>();
+    actions.updateRequestAction.mockReturnValue(pending.promise);
+    renderDialog(editing);
+    fireEvent.change(field("Başlık"), { target: { value: "Güncellenen başlık" } });
+    await act(async () => submit());
+
+    const link = screen.getByRole("link", { name: "Analizleri aç" });
+    expect(link.getAttribute("aria-disabled")).toBe("true");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    await act(async () => pending.resolve({ kind: "error" }));
+    expect(screen.getByRole("alert").textContent).toBe(SAVE_ERROR);
+    expect(link.getAttribute("aria-disabled")).toBeNull();
+  });
+
   it("kayıt bitince kapatma yeniden çalışır", async () => {
     actions.createRequestAction.mockResolvedValue({ kind: "error" });
     renderDialog();

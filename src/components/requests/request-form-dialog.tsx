@@ -388,7 +388,19 @@ function RequestForm({
       <DialogFooter>
         {isEdit && (
           <Button asChild variant="ghost" className="sm:mr-auto">
-            <Link href={analysisHref(request.id)} onClick={onCancel}>
+            <Link
+              href={analysisHref(request.id)}
+              // Kayıt sürerken sayfadan ayrılmak başarısız kaydın uyarısını kaybettirir (review L-1).
+              aria-disabled={saving || undefined}
+              className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              onClick={(event) => {
+                if (saving) {
+                  event.preventDefault();
+                  return;
+                }
+                onCancel();
+              }}
+            >
               <FileText data-icon="inline-start" aria-hidden="true" />
               Analizleri aç
             </Link>
