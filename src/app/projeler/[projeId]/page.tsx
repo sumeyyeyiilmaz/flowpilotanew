@@ -1,7 +1,7 @@
 import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { LoadError } from "@/components/projects/load-error";
+import { LoadError } from "@/components/common/load-error";
 import { ProjectDetail } from "@/components/projects/project-detail";
 import { ProjectDetailSkeleton } from "@/components/projects/project-skeletons";
 import { fetchProject } from "@/lib/api/projects";

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { PageHeader } from "@/components/layout/page-header";
-import { LoadError } from "@/components/projects/load-error";
+import { LoadError } from "@/components/common/load-error";
 import { ProjectList } from "@/components/projects/project-list";
 import { ProjectListSkeleton } from "@/components/projects/project-skeletons";
 import { fetchProjects } from "@/lib/api/projects";

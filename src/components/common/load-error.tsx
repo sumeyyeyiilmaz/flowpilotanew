@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 /**
- * API'den veri alınamadığında gösterilen hata durumu (spec 0003, AC-5, AC-9).
+ * API'den veri alınamadığında gösterilen hata durumu (spec 0003 AC-5/AC-9, spec 0005 AC-5).
  * "Tekrar dene" sunucu bileşenlerini yeniden çalıştırır; sayfa yenilenmez.
  */
 export function LoadError({ message, backLink = false }: { message: string; backLink?: boolean }) {
