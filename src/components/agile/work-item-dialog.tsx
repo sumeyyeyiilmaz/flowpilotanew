@@ -93,7 +93,10 @@ function WorkItemForm({ projectId, item, requests: serverRequests, onCancel, onS
     setRequestId(id);
     // Seçilen talebe ait olmayan analiz ve gereksinim seçimlerini bırak (kayıtta reducer da doğrular).
     if (!state.analyses.some((a) => a.id === analysisId && a.requestId === id)) setAnalysisId("");
-    if (id) setRequirementIds((ids) => ids.filter((rid) => state.requirements.find((r) => r.id === rid)?.requestId === id));
+    // Talep değişince ("Talep yok" dahil) yalnızca yeni seçeneklerde kalan gereksinimler seçili kalır;
+    // gizlenen ama seçili kalan gereksinim kaydı reddettirirdi (review L-3).
+    const allowed = getProjectRequirements(state, knownRequests, projectId).filter((r) => !id || r.requestId === id);
+    setRequirementIds((ids) => ids.filter((rid) => allowed.some((r) => r.id === rid)));
   };
 
   const handleSubmit = (e: FormEvent) => {

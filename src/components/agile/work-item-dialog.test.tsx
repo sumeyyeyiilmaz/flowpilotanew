@@ -159,6 +159,22 @@ describe("WorkItemDialog — sunucuda bulunmayan talep bağlantısı (G1)", () =
     for (const code of codes) expect(shown().some((t) => t.includes(code))).toBe(true);
   });
 
+  it("talep 'Talep yok' yapılınca eski gereksinimler seçimden de çıkar; kayıt başarılı, bağlantılar boş (review L-3)", async () => {
+    const before = seedItem("pbi-010"); // tlp-001 → req-001, req-002; tlp-001 sunucuda yok
+    const form = renderForm(seed.requests.filter((r) => r.id !== "tlp-001"), before);
+    fireEvent.change(form.getByLabelText("Talep"), { target: { value: "" } });
+    const shown = within(form.getByLabelText("Gereksinimler")).queryAllByRole("checkbox").map((c) => c.parentElement?.textContent ?? "");
+    for (const id of before.requirementIds) {
+      expect(shown.some((t) => t.includes(seed.requirements.find((r) => r.id === id)!.code))).toBe(false);
+    }
+
+    await act(async () => fireEvent.click(form.getByRole("button", { name: "Değişiklikleri kaydet" })));
+    expect(form.queryByRole("alert")).toBeNull();
+    const stored = storedItems().find((w) => w.id === "pbi-010");
+    expect(stored?.requestId ?? null).toBeNull();
+    expect(stored?.requirementIds).toEqual([]);
+  });
+
   it("sunucuda bulunmayan talep yeni bağlantı olarak seçilemez", () => {
     const form = renderForm(seed.requests.filter((r) => r.id !== "tlp-001"), seedItem("pbi-013")); // bağlantısız iş
     expect(requestOptions(form).some((t) => t?.includes(req("tlp-001").code) || t === "Talep bulunamadı")).toBe(false);
