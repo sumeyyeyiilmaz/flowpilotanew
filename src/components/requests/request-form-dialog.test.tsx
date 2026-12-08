@@ -127,6 +127,27 @@ describe("Düzenleme (AC-8)", () => {
   });
 });
 
+describe("Düzenleme — yalnızca boşluk değişikliği (G2, review L-2)", () => {
+  it("başlık ve açıklamaya yalnızca kenar boşluğu eklenirse sunucuya gitmez, form bildirimsiz kapanır", async () => {
+    renderDialog(editing);
+    fireEvent.change(field("Başlık"), { target: { value: `  ${editing.title} ` } });
+    fireEvent.change(field("Açıklama"), { target: { value: `${editing.description}   ` } });
+    await act(async () => submit());
+
+    expect(actions.updateRequestAction).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("gerçek bir değişiklikle birlikte gönderilen metin olduğu gibi gider (kırpma sunucuda)", async () => {
+    actions.updateRequestAction.mockResolvedValue({ kind: "ok", id: editing.id, code: editing.code });
+    renderDialog(editing);
+    fireEvent.change(field("Başlık"), { target: { value: " Yeni başlık metni " } });
+    await act(async () => submit());
+    expect(actions.updateRequestAction).toHaveBeenCalledWith(editing.id, { title: " Yeni başlık metni " });
+  });
+});
+
 describe("Sunucu alan hataları (AC-9)", () => {
   it("hata ilgili alanın altında, aria ile ilişkili gösterilir; odak ilk hatalı alana gider; değerler korunur", async () => {
     actions.createRequestAction.mockResolvedValue({

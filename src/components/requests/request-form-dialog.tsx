@@ -200,10 +200,13 @@ function RequestForm({
     const type = values.type as RequestType;
 
     if (isEdit) {
-      // Yalnızca değişen alanlar gönderilir (plan R4); değişiklik yoksa istek yok (G2).
+      // Yalnızca değişen alanlar gönderilir (plan R4); değişiklik yoksa istek yok (G2). Sunucu başlık ve
+      // açıklamayı kırparak sakladığı için karşılaştırma kırpılmış metinle yapılır (review L-2).
+      const comparable = (field: RequestFormField) =>
+        field === "title" || field === "description" ? values[field].trim() : values[field];
       const changes = Object.fromEntries(
         (["title", "description", "projectId", "type", "priority", "status"] as const)
-          .filter((field) => values[field] !== request[field])
+          .filter((field) => comparable(field) !== request[field])
           .map((field) => [field, values[field]])
       );
       if (Object.keys(changes).length === 0) {
