@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSeedState } from "@/lib/demo/seed";
 import type { Project, WorkRequest } from "@/lib/domain/types";
@@ -7,10 +7,8 @@ import { formatShortDate } from "@/lib/format";
 
 // Spec 0005 — Talepler ekranı: talepler ve projeler prop'tan (sunucu), analizler tarayıcıdan.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/app/talepler/actions", () => ({
-  createRequestAction: vi.fn(),
-  updateRequestAction: vi.fn(),
-}));
+const actions = vi.hoisted(() => ({ createRequestAction: vi.fn(), updateRequestAction: vi.fn() }));
+vi.mock("@/app/talepler/actions", () => actions);
 
 const { RequestsWorkspace } = await import("./requests-workspace");
 
@@ -134,5 +132,80 @@ describe("RequestsWorkspace — analiz sayıları (AC-11)", () => {
       expect(link.getAttribute("href")).toContain(request.id);
     }
     expect(screen.getByRole("link", { name: "TLP-007 analizleri (0)" })).toBeTruthy();
+  });
+});
+
+describe("RequestsWorkspace — kayıt sonrası (AC-7, AC-8, AC-10/G6)", () => {
+  function fillCreate() {
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Başlık"), { target: { value: "Sunucuda yeni talep" } });
+    fireEvent.change(dialog.getByLabelText("Açıklama"), { target: { value: "Sunucuda yeni talebin açıklaması" } });
+    fireEvent.change(dialog.getByLabelText("Proje"), { target: { value: seed.projects[0].id } });
+    fireEvent.click(dialog.getByRole("radio", { name: /Yeni iş ihtiyacı/ }));
+  }
+
+  it("oluşturma: form kapanır, sunucunun koduyla bildirim, filtreler temizlenir; yenilenen listede satır vurgulanır", async () => {
+    actions.createRequestAction.mockResolvedValue({ kind: "ok", id: "srv-1", code: "TLP-007" });
+    const { rerender } = renderOk(seed.requests);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Taleplerde ara" }), { target: { value: "xyz" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Yeni talep" })[0]);
+    fillCreate();
+    await act(async () => fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("TLP-007 oluşturuldu.");
+    expect((screen.getByRole("searchbox", { name: "Taleplerde ara" }) as HTMLInputElement).value).toBe("");
+
+    // Sunucu eylemi refresh() çağırdı; sayfa yeni veriyle yeniden render edilir.
+    const created = { ...seed.requests[0], id: "srv-1", code: "TLP-007", title: "Sunucuda yeni talep", updatedAt: "2026-12-08T10:00:00.000Z" };
+    rerender(<RequestsWorkspace data={{ kind: "ok", requests: [...seed.requests, created], projects: seed.projects }} />);
+    const first = rows()[0];
+    expect(first.getAttribute("data-request-id")).toBe("srv-1");
+    expect(first.className).toContain("ring-primary/30");
+    expect(screen.getByRole("status").textContent).toContain("TLP-007 oluşturuldu.");
+  });
+
+  it("düzenleme: bildirim, sunucunun güncellenme zamanıyla en üste çıkar ve vurgulanır", async () => {
+    const target = seed.requests[seed.requests.length - 1];
+    actions.updateRequestAction.mockResolvedValue({ kind: "ok", id: target.id, code: target.code });
+    const { rerender } = renderOk(seed.requests);
+    fireEvent.click(screen.getByRole("button", { name: `${target.code} ${target.title} talebini düzenle` }));
+    fireEvent.change(within(screen.getByRole("dialog")).getByLabelText("Başlık"), { target: { value: "Güncellenmiş başlık" } });
+    await act(async () => fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
+
+    expect(screen.getByRole("status").textContent).toContain(`${target.code} güncellendi.`);
+    const updated = { ...target, title: "Güncellenmiş başlık", updatedAt: "2026-12-08T11:00:00.000Z" };
+    rerender(
+      <RequestsWorkspace
+        data={{ kind: "ok", requests: seed.requests.map((r) => (r.id === target.id ? updated : r)), projects: seed.projects }}
+      />
+    );
+    const first = rows()[0];
+    expect(first.getAttribute("data-request-id")).toBe(target.id);
+    expect(within(first).getByText("Güncellenmiş başlık")).toBeTruthy();
+    expect(first.className).toContain("ring-primary/30");
+  });
+
+  it("kayıt başarılı olup liste ardından okunamazsa bildirim kalır ve liste hata durumunu gösterir (G6)", async () => {
+    actions.createRequestAction.mockResolvedValue({ kind: "ok", id: "srv-1", code: "TLP-007" });
+    const { rerender } = renderOk(seed.requests);
+    fireEvent.click(screen.getAllByRole("button", { name: "Yeni talep" })[0]);
+    fillCreate();
+    await act(async () => fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
+
+    rerender(<RequestsWorkspace data={{ kind: "error" }} />);
+    expect(screen.getByRole("status").textContent).toContain("TLP-007 oluşturuldu.");
+    expect(screen.getByRole("alert").textContent).toContain("Talepler yüklenemedi");
+    expect(screen.getByRole("button", { name: "Tekrar dene" })).toBeTruthy();
+  });
+
+  it("tarayıcı verisine talep eklemez", async () => {
+    actions.createRequestAction.mockResolvedValue({ kind: "ok", id: "srv-1", code: "TLP-007" });
+    renderOk(seed.requests);
+    const before = JSON.stringify(window.localStorage);
+    fireEvent.click(screen.getAllByRole("button", { name: "Yeni talep" })[0]);
+    fillCreate();
+    await act(async () => fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
+    expect(JSON.stringify(window.localStorage)).toBe(before);
   });
 });

@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { AlertCircle, FileText, Lightbulb, Wrench } from "lucide-react";
+import { createRequestAction, updateRequestAction, type SaveRequestResult } from "@/app/talepler/actions";
 import { analysisHref } from "@/lib/routes";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,11 +18,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { EMPTY_CHANGE_DETAILS, EMPTY_NEW_WORK_DETAILS } from "@/lib/demo/reducer";
-import { demoActions, useDemoState } from "@/lib/demo/store";
 import {
   PRIORITIES,
   REQUEST_STATUSES,
   REQUEST_TYPE_LABELS,
+  type Project,
   type RequestType,
   type WorkRequest,
 } from "@/lib/domain/types";
@@ -44,6 +45,11 @@ const selectClass =
 
 export type RequestFormResult = { mode: "create" | "edit"; id: string; code: string };
 
+/** Sunucuya ulaşılamadığında veya formla ilişkilendirilemeyen bir hata döndüğünde (spec 0005, AC-10). */
+export const SAVE_ERROR = "Talep kaydedilemedi. Lütfen tekrar deneyin.";
+
+const FORM_FIELDS: readonly string[] = ["title", "description", "projectId", "type", "priority", "status"];
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -51,12 +57,16 @@ type Props = {
   request?: WorkRequest | null;
   /** Oluşturma modunda önceden seçili proje. */
   defaultProjectId?: string;
+  /** Sunucudaki projeler (spec 0005, AC-3). */
+  projects: Project[];
   onSaved: (result: RequestFormResult) => void;
 };
 
-export function RequestFormDialog({ open, onOpenChange, request, defaultProjectId, onSaved }: Props) {
+export function RequestFormDialog({ open, onOpenChange, request, defaultProjectId, projects, onSaved }: Props) {
+  // Kayıt sürerken Esc, dışarı tıklama ve kapatma düğmesi formu kapatmaz (spec 0005, AC-10, G3).
+  const [saving, setSaving] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => (saving && !next ? undefined : onOpenChange(next))}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl">
         {open && (
           <RequestForm
@@ -64,6 +74,9 @@ export function RequestFormDialog({ open, onOpenChange, request, defaultProjectI
             key={request?.id ?? "yeni"}
             request={request ?? null}
             defaultProjectId={defaultProjectId}
+            projects={projects}
+            saving={saving}
+            onSavingChange={setSaving}
             onCancel={() => onOpenChange(false)}
             onSaved={onSaved}
           />
@@ -76,15 +89,22 @@ export function RequestFormDialog({ open, onOpenChange, request, defaultProjectI
 function RequestForm({
   request,
   defaultProjectId,
+  projects,
+  saving,
+  onSavingChange,
   onCancel,
   onSaved,
 }: {
   request: WorkRequest | null;
   defaultProjectId?: string;
+  projects: Project[];
+  saving: boolean;
+  onSavingChange: (saving: boolean) => void;
   onCancel: () => void;
   onSaved: (result: RequestFormResult) => void;
 }) {
-  const state = useDemoState();
+  // Art arda gönderimler aynı render'da gelebilir; durum güncellemesini beklemeden engellenir (R5).
+  const savingRef = useRef(false);
   const formId = useId();
   const isEdit = request !== null;
 
@@ -111,7 +131,7 @@ function RequestForm({
   const [submitted, setSubmitted] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const projectIds = state.projects.map((p) => p.id);
+  const projectIds = projects.map((p) => p.id);
   const fieldId = (field: RequestFormField) => `${formId}-${field}`;
   const errorId = (field: RequestFormField) => `${formId}-${field}-hata`;
 
@@ -123,32 +143,69 @@ function RequestForm({
     if (submitted) setErrors(validateRequestForm(next, projectIds));
   };
 
+  const focusField = (field: RequestFormField) => document.getElementById(fieldId(field))?.focus();
+
+  /** Sunucu yanıtı: alan hataları ilgili alanın altında, diğerleri formun üstünde (AC-9, AC-10, G5). */
+  const applyResult = (result: SaveRequestResult, mode: RequestFormResult["mode"]) => {
+    if (result.kind === "ok") {
+      onSaved({ mode, id: result.id, code: result.code });
+      return;
+    }
+    const fieldErrors: RequestFormErrors = {};
+    if (result.kind === "invalid") {
+      for (const [field, message] of Object.entries(result.errors)) {
+        if (FORM_FIELDS.includes(field)) fieldErrors[field as RequestFormField] = message;
+      }
+    }
+    const first = firstErrorField(fieldErrors);
+    if (!first) {
+      setSaveError(SAVE_ERROR);
+      return;
+    }
+    setErrors(fieldErrors);
+    focusField(first);
+  };
+
+  const save = async (mode: RequestFormResult["mode"], run: () => Promise<SaveRequestResult>) => {
+    savingRef.current = true;
+    onSavingChange(true);
+    setSaveError(null);
+    let result: SaveRequestResult;
+    try {
+      result = await run();
+    } catch {
+      result = { kind: "error" }; // Next sunucusuna ulaşılamadı
+    }
+    savingRef.current = false;
+    onSavingChange(false);
+    applyResult(result, mode);
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (savingRef.current) return;
     setSubmitted(true);
     const nextErrors = validateRequestForm(values, projectIds);
     setErrors(nextErrors);
     const first = firstErrorField(nextErrors);
     if (first) {
-      document.getElementById(fieldId(first))?.focus();
+      focusField(first);
       return;
     }
     const type = values.type as RequestType;
 
     if (isEdit) {
-      const ok = demoActions.updateRequest(request.id, {
-        title: values.title,
-        description: values.description,
-        projectId: values.projectId,
-        type,
-        priority: values.priority,
-        status: values.status,
-      });
-      if (!ok) {
-        setSaveError("Talep güncellenemedi. Talep veya proje demo verisinde bulunamadı.");
+      // Yalnızca değişen alanlar gönderilir (plan R4); değişiklik yoksa istek yok (G2).
+      const changes = Object.fromEntries(
+        (["title", "description", "projectId", "type", "priority", "status"] as const)
+          .filter((field) => values[field] !== request[field])
+          .map((field) => [field, values[field]])
+      );
+      if (Object.keys(changes).length === 0) {
+        onCancel();
         return;
       }
-      onSaved({ mode: "edit", id: request.id, code: request.code });
+      void save("edit", () => updateRequestAction(request.id, changes));
       return;
     }
 
@@ -160,16 +217,13 @@ function RequestForm({
       priority: values.priority,
       status: values.status,
     };
-    const created = demoActions.createRequest(
-      type === "new"
-        ? { ...common, type: "new", details: { ...EMPTY_NEW_WORK_DETAILS } }
-        : { ...common, type: "change", details: { ...EMPTY_CHANGE_DETAILS } }
+    void save("create", () =>
+      createRequestAction(
+        type === "new"
+          ? { ...common, type: "new", details: { ...EMPTY_NEW_WORK_DETAILS } }
+          : { ...common, type: "change", details: { ...EMPTY_CHANGE_DETAILS } }
+      )
     );
-    if (!created) {
-      setSaveError("Talep oluşturulamadı. Lütfen alanları kontrol edip tekrar deneyin.");
-      return;
-    }
-    onSaved({ mode: "create", ...created });
   };
 
   const errorCount = Object.keys(errors).length;
@@ -181,7 +235,7 @@ function RequestForm({
         <DialogTitle>{isEdit ? `Talebi düzenle · ${request.code}` : "Yeni talep"}</DialogTitle>
         <DialogDescription>
           {isEdit
-            ? "Talep bilgilerini güncelleyin. Değişiklikler yalnızca bu tarayıcıdaki demo verisine kaydedilir."
+            ? "Talep bilgilerini güncelleyin. Değişiklikler sunucuya kaydedilir."
             : "Projeye bağlı yeni bir talep oluşturun. Yalnızca sentetik demo verisi girin."}
         </DialogDescription>
       </DialogHeader>
@@ -232,7 +286,7 @@ function RequestForm({
           onChange={(e) => update("projectId", e.target.value)}
         >
           <option value="">Proje seçin…</option>
-          {state.projects.map((p) => (
+          {projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.code} · {p.name}
             </option>
@@ -298,6 +352,7 @@ function RequestForm({
             className={selectClass}
             value={values.priority}
             aria-invalid={!!errors.priority}
+            aria-describedby={errors.priority ? errorId("priority") : undefined}
             onChange={(e) => update("priority", e.target.value as RequestFormValues["priority"])}
           >
             {PRIORITIES.map((p) => (
@@ -313,6 +368,7 @@ function RequestForm({
             className={selectClass}
             value={values.status}
             aria-invalid={!!errors.status}
+            aria-describedby={errors.status ? errorId("status") : undefined}
             onChange={(e) => update("status", e.target.value as RequestFormValues["status"])}
           >
             {REQUEST_STATUSES.map((s) => (
@@ -333,10 +389,12 @@ function RequestForm({
             </Link>
           </Button>
         )}
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
           Vazgeç
         </Button>
-        <Button type="submit">{isEdit ? "Değişiklikleri kaydet" : "Talebi oluştur"}</Button>
+        <Button type="submit" disabled={saving}>
+          {saving ? "Kaydediliyor…" : isEdit ? "Değişiklikleri kaydet" : "Talebi oluştur"}
+        </Button>
       </DialogFooter>
     </form>
   );

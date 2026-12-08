@@ -243,6 +243,7 @@ export function RequestsWorkspace({ data }: { data: RequestsData }) {
         onOpenChange={setDialogOpen}
         request={editing}
         defaultProjectId={projectFilter || undefined}
+        projects={projects}
         onSaved={handleSaved}
       />
     </>
