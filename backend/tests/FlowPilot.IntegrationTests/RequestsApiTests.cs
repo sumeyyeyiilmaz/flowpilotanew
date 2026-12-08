@@ -359,6 +359,7 @@ public sealed class RequestsApiTests(PostgresFixture postgres)
     [InlineData("title", 120)]
     [InlineData("description", 10)]
     [InlineData("description", 2000)]
+    [InlineData("requester", 120)]
     public async Task Boundary_lengths_are_accepted_on_create_and_update(string field, int length)
     {
         await using var api = await StartAsync(seed: true);
@@ -375,7 +376,7 @@ public sealed class RequestsApiTests(PostgresFixture postgres)
 
     [Theory]
     [InlineData("""{"title":"abcd"}""", "title")]
-    [InlineData("""{"description":"çok kısa"}""", "description")]
+    [InlineData("""{"description":"dokuz har"}""", "description")]
     [InlineData("""{"projectId":"prj-yok"}""", "projectId")]
     [InlineData("""{"status":"Bitti"}""", "status")]
     [InlineData("""{"title":null}""", "title")]
@@ -386,6 +387,26 @@ public sealed class RequestsApiTests(PostgresFixture postgres)
         var before = await api.SnapshotAsync();
 
         using var response = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/tlp-002", body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = JsonNode.Parse(await response.Content.ReadAsStringAsync(Token))!;
+        Assert.NotNull(problem["errors"]![field]);
+        Assert.Equal(before, await api.SnapshotAsync());
+    }
+
+    /// <summary>AC-7 düzenleme tarafı sınır dışı uzunluklar (review 1, L-1); sınır içi değerler yukarıdaki testte.</summary>
+    [Theory]
+    [InlineData("title", 121)]
+    [InlineData("description", 9)]
+    [InlineData("description", 2001)]
+    [InlineData("requester", 121)]
+    public async Task Update_outside_length_boundaries_returns_400_and_changes_nothing(string field, int length)
+    {
+        await using var api = await StartAsync(seed: true);
+        var before = await api.SnapshotAsync();
+
+        using var response = await api.SendJsonAsync(HttpMethod.Patch, "/api/requests/tlp-002",
+            new JsonObject { [field] = new string('b', length) }.ToJsonString());
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = JsonNode.Parse(await response.Content.ReadAsStringAsync(Token))!;
