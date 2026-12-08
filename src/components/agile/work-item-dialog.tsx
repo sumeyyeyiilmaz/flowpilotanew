@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toRequestProjects } from "@/lib/demo/agile-reducer";
 import { getProjectRequirements, getUnlinkedDefectsForProject, isWorkItemLocked } from "@/lib/demo/agile-selectors";
 import { demoActions, useDemoState } from "@/lib/demo/store";
-import { STORY_POINTS, WORK_ITEM_TYPES, type StoryPoint, type WorkItem, type WorkItemType } from "@/lib/domain/types";
+import { STORY_POINTS, WORK_ITEM_TYPES, type StoryPoint, type WorkItem, type WorkItemType, type WorkRequest } from "@/lib/domain/types";
 
 export const agileSelectClass =
   "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60 aria-invalid:border-destructive dark:bg-input/30";
@@ -22,24 +22,29 @@ type Props = {
   projectId: string;
   /** Verilirse düzenleme modu. */
   item?: WorkItem | null;
+  /** Sunucudaki talepler (spec 0006); `null`: talepler okunamadı — bağlantı alanları devre dışı. */
+  requests: WorkRequest[] | null;
   onSaved: (message: string) => void;
 };
 
-export function WorkItemDialog({ open, onOpenChange, projectId, item, onSaved }: Props) {
+/** Talepler okunamadığında bağlantı alanlarını açıklayan metnin kimliği (aria-describedby). */
+const LINKS_UNAVAILABLE_ID = "is-baglanti-yok";
+
+export function WorkItemDialog({ open, onOpenChange, projectId, item, requests, onSaved }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl">
         {open && (
           <WorkItemForm key={item?.id ?? `yeni-${projectId}`} projectId={item?.projectId ?? projectId} item={item ?? null}
-            onCancel={() => onOpenChange(false)} onSaved={onSaved} />
+            requests={requests} onCancel={() => onOpenChange(false)} onSaved={onSaved} />
         )}
       </DialogContent>
     </Dialog>
   );
 }
 
-function WorkItemForm({ projectId, item, onCancel, onSaved }: {
-  projectId: string; item: WorkItem | null; onCancel: () => void; onSaved: (message: string) => void;
+function WorkItemForm({ projectId, item, requests: serverRequests, onCancel, onSaved }: {
+  projectId: string; item: WorkItem | null; requests: WorkRequest[] | null; onCancel: () => void; onSaved: (message: string) => void;
 }) {
   const state = useDemoState();
   const locked = item ? isWorkItemLocked(state, item) : false;
@@ -58,17 +63,27 @@ function WorkItemForm({ projectId, item, onCancel, onSaved }: {
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const project = state.projects.find((p) => p.id === projectId);
-  const requests = state.requests.filter((r) => r.projectId === projectId);
+  // Talep seçenekleri sunucudaki taleplerdendir (spec 0006). Talepler okunamazsa bağlantı alanları
+  // devre dışıdır ve mevcut bağlantılar olduğu gibi korunur (G2); işin sunucuda artık bulunmayan
+  // talebe bağlantısı "Talep bulunamadı" olarak görünür, değiştirilmezse korunur (G1).
+  const linksUnavailable = serverRequests === null;
+  const knownRequests = useMemo(() => serverRequests ?? [], [serverRequests]);
+  const requests = knownRequests.filter((r) => r.projectId === projectId);
+  const keptRequestId = item?.requestId && !requests.some((r) => r.id === item.requestId) ? item.requestId : null;
+  const linkDescription = linksUnavailable ? LINKS_UNAVAILABLE_ID : undefined;
   const analyses = requestId ? state.analyses.filter((a) => a.requestId === requestId) : [];
   const requirements = useMemo(() => {
-    const all = getProjectRequirements(state, state.requests, projectId);
-    return requestId ? all.filter((r) => r.requestId === requestId) : all;
-  }, [state, projectId, requestId]);
+    const all = getProjectRequirements(state, knownRequests, projectId);
+    const options = requestId ? all.filter((r) => r.requestId === requestId) : all;
+    // İşe zaten bağlı olup seçeneklerde bulunmayan gereksinimler de görünür (korunurlar).
+    const kept = state.requirements.filter((r) => item?.requirementIds.includes(r.id) && !options.some((o) => o.id === r.id));
+    return [...kept, ...options];
+  }, [state, knownRequests, projectId, requestId, item]);
   const defectOptions = useMemo(() => {
-    const unlinked = getUnlinkedDefectsForProject(state, state.requests, projectId);
+    const unlinked = getUnlinkedDefectsForProject(state, knownRequests, projectId);
     const current = item?.defectId ? state.defects.find((d) => d.id === item.defectId) : undefined;
     return current && !unlinked.some((d) => d.id === current.id) ? [current, ...unlinked] : unlinked;
-  }, [state, projectId, item]);
+  }, [state, knownRequests, projectId, item]);
 
   const changeRequest = (id: string) => {
     setRequestId(id);
@@ -92,13 +107,14 @@ function WorkItemForm({ projectId, item, onCancel, onSaved }: {
       return;
     }
     const links = { requestId: requestId || null, analysisId: analysisId || null, requirementIds };
+    const requestProjects = linksUnavailable ? null : toRequestProjects(knownRequests);
     const estimateHours = estimate === "" ? null : Number(estimate);
 
     if (item) {
       const ok = demoActions.updateWorkItem(item.id, {
         title, description, assigneeId: assigneeId || null, ...links,
         ...(locked ? {} : { type, storyPoints, estimateHours, defectId: type === "Hata" ? defectId : null }),
-      }, toRequestProjects(state.requests));
+      }, requestProjects);
       if (!ok) return setSaveError("İş güncellenemedi. Bağlantıların projeyle uyumlu olduğundan ve seçilen hata kaydının başka bir işe bağlı olmadığından emin olun.");
       onSaved(`${item.code} güncellendi.`);
     } else {
@@ -107,7 +123,7 @@ function WorkItemForm({ projectId, item, onCancel, onSaved }: {
         ...(estimateHours !== null ? { estimateHours } : {}),
         requestId: links.requestId, analysisId: links.analysisId, requirementIds,
         defectId: type === "Hata" ? defectId : null,
-      }, toRequestProjects(state.requests));
+      }, requestProjects);
       if (!id) return setSaveError("İş oluşturulamadı. Bağlantıların projeyle uyumlu olduğundan ve seçilen hata kaydının başka bir işe bağlı olmadığından emin olun.");
       onSaved("İş Product Backlog'a eklendi.");
     }
@@ -155,12 +171,12 @@ function WorkItemForm({ projectId, item, onCancel, onSaved }: {
       {type === "Hata" && (
         <div className="flex flex-col gap-2">
           <Label htmlFor="is-defect">Hata kaydı</Label>
-          <select id="is-defect" className={agileSelectClass} value={defectId} disabled={locked} aria-invalid={!!errors.defect}
-            onChange={(e) => setDefectId(e.target.value)}>
+          <select id="is-defect" className={agileSelectClass} value={defectId} disabled={locked || linksUnavailable} aria-invalid={!!errors.defect}
+            aria-describedby={linkDescription} onChange={(e) => setDefectId(e.target.value)}>
             <option value="">Hata kaydı seçin…</option>
             {defectOptions.map((d) => <option key={d.id} value={d.id}>{d.code} · {d.title}</option>)}
           </select>
-          {defectOptions.length === 0 && <p className="text-xs text-muted-foreground">Bu projede bir işe bağlanmamış hata kaydı yok.</p>}
+          {defectOptions.length === 0 && !linksUnavailable && <p className="text-xs text-muted-foreground">Bu projede bir işe bağlanmamış hata kaydı yok.</p>}
           {errors.defect && <p className="text-xs text-destructive">{errors.defect}</p>}
         </div>
       )}
@@ -194,17 +210,28 @@ function WorkItemForm({ projectId, item, onCancel, onSaved }: {
 
       <fieldset className="flex flex-col gap-3 rounded-lg border p-3">
         <legend className="px-1 text-sm font-medium">İzlenebilirlik (isteğe bağlı)</legend>
+        {linksUnavailable && (
+          <p id={LINKS_UNAVAILABLE_ID} className="flex items-start gap-2 text-xs text-muted-foreground">
+            <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            Talepler yüklenemedi. Talep, analiz, gereksinim ve hata bağlantıları şu anda değiştirilemez; mevcut bağlantılar korunur.
+          </p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <Label htmlFor="is-request">Talep</Label>
-            <select id="is-request" className={agileSelectClass} value={requestId} onChange={(e) => changeRequest(e.target.value)}>
+            <select id="is-request" className={agileSelectClass} value={requestId} disabled={linksUnavailable}
+              aria-describedby={linkDescription} onChange={(e) => changeRequest(e.target.value)}>
               <option value="">Talep yok</option>
+              {keptRequestId && (
+                <option value={keptRequestId}>{linksUnavailable ? "Bağlı talep (korunuyor)" : "Talep bulunamadı"}</option>
+              )}
               {requests.map((r) => <option key={r.id} value={r.id}>{r.code} · {r.title}</option>)}
             </select>
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="is-analysis">Analiz</Label>
-            <select id="is-analysis" className={agileSelectClass} value={analysisId} disabled={!requestId} onChange={(e) => setAnalysisId(e.target.value)}>
+            <select id="is-analysis" className={agileSelectClass} value={analysisId} disabled={!requestId || linksUnavailable}
+              aria-describedby={linkDescription} onChange={(e) => setAnalysisId(e.target.value)}>
               <option value="">{requestId ? "Analiz yok" : "Önce talep seçin"}</option>
               {analyses.map((a) => <option key={a.id} value={a.id}>{a.code} · {a.title}</option>)}
             </select>
@@ -213,12 +240,15 @@ function WorkItemForm({ projectId, item, onCancel, onSaved }: {
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">Gereksinimler</span>
           {requirements.length === 0 ? (
-            <p className="text-xs text-muted-foreground">{requestId ? "Bu talepte gereksinim yok." : "Bu projede gereksinim yok."}</p>
+            <p className="text-xs text-muted-foreground">
+              {linksUnavailable ? "Gereksinimler talepler yüklenemediği için gösterilemiyor." : requestId ? "Bu talepte gereksinim yok." : "Bu projede gereksinim yok."}
+            </p>
           ) : (
             <div className="flex max-h-36 flex-col gap-1 overflow-y-auto pr-1" aria-label="Gereksinimler">
               {requirements.map((r) => (
                 <label key={r.id} className="flex items-start gap-2 text-sm">
                   <input type="checkbox" className="mt-0.5 accent-(--primary)" checked={requirementIds.includes(r.id)}
+                    disabled={linksUnavailable} aria-describedby={linkDescription}
                     onChange={(e) => setRequirementIds((ids) => (e.target.checked ? [...ids, r.id] : ids.filter((x) => x !== r.id)))} />
                   <span><span className="text-xs text-muted-foreground">{r.code}</span> {r.title}</span>
                 </label>

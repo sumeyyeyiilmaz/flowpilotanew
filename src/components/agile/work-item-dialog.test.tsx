@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSeedState } from "@/lib/demo/seed";
+import { DEMO_STORAGE_KEY } from "@/lib/demo/storage";
+import { demoActions } from "@/lib/demo/store";
+import type { WorkItem, WorkRequest } from "@/lib/domain/types";
+import { WorkItemDialog } from "./work-item-dialog";
+
+// Spec 0006 — iş formu: talep seçenekleri sunucudan (prop); talepler okunamazsa bağlantılar devre dışı.
+const seed = createSeedState();
+const req = (id: string) => seed.requests.find((r) => r.id === id)!;
+const serverOnly: WorkRequest = { ...req("tlp-001"), id: "srv-001", code: "TLP-007", title: "Sunucuda oluşturulan talep" };
+const onSaved = vi.fn();
+
+beforeEach(() => {
+  window.localStorage.clear();
+  demoActions.resetDemoData();
+  onSaved.mockReset();
+});
+afterEach(cleanup);
+
+function renderForm(requests: WorkRequest[] | null, item: WorkItem | null = null) {
+  render(<WorkItemDialog open onOpenChange={() => {}} projectId="prj-101" item={item} requests={requests} onSaved={onSaved} />);
+  return within(screen.getByRole("dialog"));
+}
+
+const requestOptions = (form: ReturnType<typeof renderForm>) =>
+  within(form.getByLabelText("Talep")).getAllByRole("option").map((o) => o.textContent);
+
+const storedItems = (): WorkItem[] => JSON.parse(window.localStorage.getItem(DEMO_STORAGE_KEY) ?? "{}").workItems ?? [];
+const seedItem = (id: string) => seed.workItems.find((w) => w.id === id)!;
+
+describe("WorkItemDialog — sunucu talepleri (AC-9)", () => {
+  it("talep seçenekleri seçili projenin sunucudaki talepleridir; başka proje ve yalnızca tarayıcıdaki talep yok", () => {
+    // tlp-002 yalnızca tarayıcıda; tlp-003 başka projede (prj-104).
+    const form = renderForm([req("tlp-001"), req("tlp-003"), serverOnly]);
+    expect(requestOptions(form)).toEqual(["Talep yok", `${req("tlp-001").code} · ${req("tlp-001").title}`, "TLP-007 · Sunucuda oluşturulan talep"]);
+  });
+
+  it("gereksinim seçenekleri sunucudaki taleplere göre süzülür", () => {
+    const form = renderForm([req("tlp-001")]); // tlp-002 (req-004, req-005) sunucuda yok
+    const shown = within(form.getByLabelText("Gereksinimler")).getAllByRole("checkbox").map((c) => c.parentElement?.textContent ?? "");
+    const codes = (ids: string[]) => ids.map((id) => seed.requirements.find((r) => r.id === id)!.code);
+    for (const code of codes(["req-001", "req-002", "req-003"])) expect(shown.some((t) => t.includes(code))).toBe(true);
+    for (const code of codes(["req-004", "req-005"])) expect(shown.some((t) => t.includes(code))).toBe(false);
+  });
+
+  it("sunucuda oluşturulmuş talebe bağlı iş kaydedilir", async () => {
+    const form = renderForm([...seed.requests, serverOnly]);
+    fireEvent.change(form.getByLabelText("Başlık"), { target: { value: "Sunucu talebinin işi" } });
+    fireEvent.change(form.getByLabelText("Talep"), { target: { value: "srv-001" } });
+    await act(async () => fireEvent.click(form.getByRole("button", { name: "Backlog'a ekle" })));
+
+    expect(form.queryByRole("alert")).toBeNull();
+    expect(onSaved).toHaveBeenCalledWith("İş Product Backlog'a eklendi.");
+    expect(storedItems().find((w) => w.title === "Sunucu talebinin işi")).toMatchObject({ requestId: "srv-001", projectId: "prj-101" });
+  });
+});
+
+describe("WorkItemDialog — talepler okunamadı (AC-10, G2)", () => {
+  it("dört bağlantı alanı devre dışıdır ve 'Talepler yüklenemedi' açıklamasına bağlıdır; bağlantısız iş kaydedilir", async () => {
+    const form = renderForm(null);
+    const note = form.getByText(/Talepler yüklenemedi/);
+    const controls = [form.getByLabelText("Talep"), form.getByLabelText("Analiz")];
+    fireEvent.change(form.getByLabelText("İş türü"), { target: { value: "Hata" } });
+    controls.push(form.getByLabelText("Hata kaydı"));
+    for (const control of controls) {
+      expect((control as HTMLSelectElement).disabled).toBe(true);
+      expect(control.getAttribute("aria-describedby")).toBe(note.id);
+    }
+    fireEvent.change(form.getByLabelText("İş türü"), { target: { value: "Story" } });
+    expect(form.getByText("Gereksinimler talepler yüklenemediği için gösterilemiyor.")).toBeTruthy();
+
+    fireEvent.change(form.getByLabelText("Başlık"), { target: { value: "Bağlantısız iş" } });
+    await act(async () => fireEvent.click(form.getByRole("button", { name: "Backlog'a ekle" })));
+    expect(onSaved).toHaveBeenCalledWith("İş Product Backlog'a eklendi.");
+    expect(storedItems().find((w) => w.title === "Bağlantısız iş")).toMatchObject({ requirementIds: [] });
+    expect(storedItems().find((w) => w.title === "Bağlantısız iş")?.requestId).toBeUndefined();
+  });
+
+  it("bağlantılı iş düzenlenip kaydedilince bağlantıları değişmeden kalır (G2)", async () => {
+    const before = seedItem("pbi-010"); // tlp-001, req-001 + req-002
+    const form = renderForm(null, before);
+    expect((form.getByLabelText("Talep") as HTMLSelectElement).value).toBe("tlp-001");
+    const checkboxes = within(form.getByLabelText("Gereksinimler")).getAllByRole("checkbox") as HTMLInputElement[];
+    expect(checkboxes.filter((c) => c.checked)).toHaveLength(2);
+    for (const box of checkboxes) expect(box.disabled).toBe(true);
+
+    fireEvent.change(form.getByLabelText("Başlık"), { target: { value: "Yeni başlık" } });
+    await act(async () => fireEvent.click(form.getByRole("button", { name: "Değişiklikleri kaydet" })));
+
+    expect(form.queryByRole("alert")).toBeNull();
+    expect(storedItems().find((w) => w.id === "pbi-010")).toMatchObject({
+      title: "Yeni başlık", requestId: before.requestId, requirementIds: before.requirementIds,
+    });
+  });
+});
+
+describe("WorkItemDialog — sunucuda bulunmayan talep bağlantısı (G1)", () => {
+  it("'Talep bulunamadı' olarak görünür, değiştirilmezse korunur ve kayıt reddedilmez", async () => {
+    const before = seedItem("pbi-010");
+    const form = renderForm(seed.requests.filter((r) => r.id !== "tlp-001"), before);
+    const select = form.getByLabelText("Talep") as HTMLSelectElement;
+    expect(select.value).toBe("tlp-001");
+    expect(select.selectedOptions[0].textContent).toBe("Talep bulunamadı");
+
+    fireEvent.change(form.getByLabelText("Başlık"), { target: { value: "Yetim bağlantılı iş" } });
+    await act(async () => fireEvent.click(form.getByRole("button", { name: "Değişiklikleri kaydet" })));
+
+    expect(form.queryByRole("alert")).toBeNull();
+    expect(storedItems().find((w) => w.id === "pbi-010")).toMatchObject({
+      title: "Yetim bağlantılı iş", requestId: "tlp-001", requirementIds: before.requirementIds,
+    });
+  });
+
+  it("sunucuda bulunmayan talep yeni bağlantı olarak seçilemez", () => {
+    const form = renderForm(seed.requests.filter((r) => r.id !== "tlp-001"), seedItem("pbi-013")); // bağlantısız iş
+    expect(requestOptions(form).some((t) => t?.includes(req("tlp-001").code) || t === "Talep bulunamadı")).toBe(false);
+  });
+});
