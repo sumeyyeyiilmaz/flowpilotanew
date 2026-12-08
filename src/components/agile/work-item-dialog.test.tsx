@@ -97,6 +97,36 @@ describe("WorkItemDialog — talepler okunamadı (AC-10, G2)", () => {
   });
 });
 
+describe("WorkItemDialog — talepler okunamazken hata bağlantılı iş (review L-2)", () => {
+  // pbi-008: "Hata" türü, bug-001'e bağlı, spr-003'te (Aktif → kilitli değil).
+  const createDefectItem = (): WorkItem => seedItem("pbi-008");
+
+  it("İş türü devre dışıdır ve nota bağlıdır; kayıtta tür ve hata bağlantısı korunur", async () => {
+    const before = createDefectItem();
+    expect(before).toMatchObject({ type: "Hata" });
+    expect(before.defectId).toBeTruthy();
+    const form = renderForm(null, before);
+    const typeSelect = form.getByLabelText("İş türü") as HTMLSelectElement;
+    expect(typeSelect.disabled).toBe(true);
+    expect(typeSelect.getAttribute("aria-describedby")).toBe(form.getByText(/Talepler yüklenemedi/).id);
+
+    fireEvent.change(form.getByLabelText("Başlık"), { target: { value: "Hata işi yeni başlık" } });
+    await act(async () => fireEvent.click(form.getByRole("button", { name: "Değişiklikleri kaydet" })));
+    expect(storedItems().find((w) => w.id === before.id)).toMatchObject({
+      title: "Hata işi yeni başlık", type: "Hata", defectId: before.defectId,
+    });
+  });
+
+  it("talepler okunabiliyorsa ya da işin hata bağlantısı yoksa İş türü değiştirilebilir", () => {
+    const withDefect = createDefectItem();
+    expect((renderForm(seed.requests, withDefect).getByLabelText("İş türü") as HTMLSelectElement).disabled).toBe(false);
+    cleanup();
+    const plain = renderForm(null, seedItem("pbi-013")).getByLabelText("İş türü") as HTMLSelectElement;
+    expect(plain.disabled).toBe(false);
+    expect(plain.getAttribute("aria-describedby")).toBeNull();
+  });
+});
+
 describe("WorkItemDialog — sunucuda bulunmayan talep bağlantısı (G1)", () => {
   it("'Talep bulunamadı' olarak görünür, değiştirilmezse korunur ve kayıt reddedilmez", async () => {
     const before = seedItem("pbi-010");

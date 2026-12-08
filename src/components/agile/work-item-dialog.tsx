@@ -71,6 +71,8 @@ function WorkItemForm({ projectId, item, requests: serverRequests, onCancel, onS
   const requests = knownRequests.filter((r) => r.projectId === projectId);
   const keptRequestId = item?.requestId && !requests.some((r) => r.id === item.requestId) ? item.requestId : null;
   const linkDescription = linksUnavailable ? LINKS_UNAVAILABLE_ID : undefined;
+  // Talepler okunamazken türü Hata'dan çevirmek hata bağlantısını silerdi; bağlantılar korunur (G2, review L-2).
+  const typeLockedByDefect = linksUnavailable && !!item?.defectId;
   const analyses = requestId ? state.analyses.filter((a) => a.requestId === requestId) : [];
   const requirements = useMemo(() => {
     const all = getProjectRequirements(state, knownRequests, projectId);
@@ -156,8 +158,8 @@ function WorkItemForm({ projectId, item, requests: serverRequests, onCancel, onS
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="is-type">İş türü</Label>
-          <select id="is-type" className={agileSelectClass} value={type} disabled={locked}
-            onChange={(e) => { setType(e.target.value as WorkItemType); setErrors({}); }}>
+          <select id="is-type" className={agileSelectClass} value={type} disabled={locked || typeLockedByDefect}
+            aria-describedby={typeLockedByDefect ? LINKS_UNAVAILABLE_ID : undefined} onChange={(e) => { setType(e.target.value as WorkItemType); setErrors({}); }}>
             {WORK_ITEM_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </div>
