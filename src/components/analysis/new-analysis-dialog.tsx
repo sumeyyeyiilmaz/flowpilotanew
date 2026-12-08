@@ -68,7 +68,7 @@ function NewAnalysisForm({
       author: DEMO_AUTHOR,
       usePresetSections: usePresets,
     });
-    if (!id) return setError("Analiz oluşturulamadı. Talep demo verisinde bulunamadı.");
+    if (!id) return setError("Analiz oluşturulamadı. Lütfen tekrar deneyin.");
     onCreated(id);
   };
 
