@@ -20,8 +20,11 @@ Projeler ekranlarındaki proje kaydı (spec 0003) — Next.js sunucu tarafında 
 okunur (tarayıcı API'ye doğrudan gitmez, CORS yok); sayılar hâlâ `localStorage`'dan. Talepler
 modülünün backend'i hazır (spec 0004: okuma + yazma, iş kuralları sunucuda); Talepler ekranı spec 0005 ile
 sunucuya bağlı — liste sunucu tarafında okunur, oluşturma/düzenleme Next.js sunucu eylemleriyle
-(`src/app/talepler/actions.ts`) API'ye yazılır. Talebe bakan diğer ekranlar spec 0006'ya kadar talepleri
-tarayıcıdan okur. Geçiş
+(`src/app/talepler/actions.ts`) API'ye yazılır. Talebe bakan diğer ekranlar (Projeler sayıları ve
+talep listesi, Analiz çalışma alanı, Sprint planlamadaki iş formu) spec 0006 ile talepleri sunucudan
+okur; analiz, gereksinim, hata ve iş öğeleri tarayıcıda kalır ve sunucudaki taleplere talep kimliğiyle
+bağlanır (BR-2 sunucudaki talebin projesiyle denetlenir). Tarayıcıdaki talep kopyası spec 0007 ile
+kaldırılır. Geçiş
 süresince iş kurallarının iki kopyası vardır; sunucudaki yetkili kaynaktır.
 
 **Stack (onaylı, bootstrap 2026-11-27).**
@@ -34,7 +37,7 @@ süresince iş kurallarının iki kopyası vardır; sunucudaki yetkili kaynaktı
 | Dil | **TypeScript 5**, `strict`, alias `@/*` → `src/*` |
 | Kalite | ESLint 9 (`next/core-web-vitals` + `next/typescript`), `next typegen` + `tsc --noEmit` |
 | Test | Vitest + Testing Library + jsdom (spec 0001 — `docs/testing.md`) |
-| Veri | Tarayıcı `localStorage` (modüller API'ye geçene kadar); Projeler ekranlarının proje kaydı API'den (`FLOWPILOT_API_URL`, varsayılan `http://localhost:5080` — spec 0003) |
+| Veri | Tarayıcı `localStorage` (modüller API'ye geçene kadar); proje kayıtları (spec 0003) ve talepler (spec 0005, 0006) API'den (`FLOWPILOT_API_URL`, varsayılan `http://localhost:5080`) |
 | Backend | **.NET 10** (LTS), ASP.NET Core Minimal API, EF Core + Npgsql — `backend/` (ADR 0001; spec 0002 ile) |
 | Veritabanı | **PostgreSQL 17** — şema EF Core migration'larıyla; yerelde `compose.yaml` (Docker, ADR 0002), CI'da `services: postgres` |
 | Yerel ortam | **Docker Compose** (`compose.yaml`, `.env` git dışı / `.env.example`) — şimdilik yalnızca PostgreSQL; backend + frontend konteynerleri ayrı bir konteyner spec'iyle |

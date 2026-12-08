@@ -150,9 +150,8 @@ Uygulama http://localhost:3000 adresinde açılır (sunucu yalnızca bu makineni
 
 ### Backend (Projeler ekranları için)
 
-**Projeler** listesi ve proje detayı proje bilgilerini backend API'sinden okur (spec 0003). API
-çalışmıyorsa bu iki ekran "yüklenemedi" hatası ve **Tekrar dene** düğmesi gösterir; diğer ekranlar
-API olmadan tarayıcı verisiyle çalışır.
+**Projeler** listesi ve proje detayı proje bilgilerini ve talepleri backend API'sinden okur (spec 0003,
+0006). API çalışmıyorsa bu iki ekran "yüklenemedi" hatası ve **Tekrar dene** düğmesi gösterir.
 
 ```bash
 docker compose up -d postgres                       # .env.example → .env (parola)
@@ -163,8 +162,10 @@ ASPNETCORE_ENVIRONMENT=Development Database__Password=<.env'deki parola> \
 
 Talepler API'si de hazırdır (`/api/requests` — liste, detay, oluşturma, düzenleme, durum; spec 0004).
 Talepler ekranı talepleri bu API'den okur ve oluşturma/düzenlemeyi ona kaydeder (spec 0005); API
-kapalıyken ekran "Talepler yüklenemedi" gösterir. Talebe bakan diğer ekranlar henüz tarayıcı verisini
-kullanır.
+kapalıyken ekran "Talepler yüklenemedi" gösterir. Analiz çalışma alanı ve Sprint planlamadaki iş formu
+da talepleri bu API'den okur (spec 0006): API kapalıyken Analiz "Talep yüklenemedi" gösterir; Sprint
+ekranları çalışmaya devam eder, yalnızca iş formundaki talep bağlantı alanları devre dışı kalır.
+Analiz, gereksinim ve sprint kayıtları tarayıcıda saklanmaya devam eder.
 
 API başka bir adresteyse frontend için `FLOWPILOT_API_URL` ortam değişkenini verin (varsayılan
 `http://localhost:5080`; `127.0.0.1` değil — backend yalnızca `localhost` Host başlığını kabul eder).
