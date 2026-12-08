@@ -29,7 +29,7 @@ export function ProjectList({ projects }: { projects: Project[] }) {
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {projects.map((project) => {
-        const stats = getProjectStats(state, project.id);
+        const stats = getProjectStats(state, state.requests, project.id);
         const metrics = [
           { label: "Talep", value: stats.requests },
           { label: "Analiz", value: stats.analyses },

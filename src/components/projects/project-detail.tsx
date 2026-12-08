@@ -23,8 +23,8 @@ export function ProjectDetail({ project }: { project: Project }) {
   const state = useDemoState();
   const [filter, setFilter] = useState<Filter>("all");
 
-  const stats = getProjectStats(state, project.id);
-  const requests = getRequestsByProject(state, project.id);
+  const stats = getProjectStats(state, state.requests, project.id);
+  const requests = getRequestsByProject(state.requests, project.id);
   const visible = filter === "all" ? requests : requests.filter((r) => r.type === filter);
 
   const statCards: { label: string; value: number; icon: LucideIcon; className: string }[] = [

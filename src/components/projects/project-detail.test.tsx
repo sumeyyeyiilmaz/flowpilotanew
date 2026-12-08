@@ -10,7 +10,7 @@ import { ProjectDetail } from "./project-detail";
 const seed = createSeedState();
 // Filtre testinin anlamlı olması için iki talep türünü de içeren proje.
 const project = seed.projects.find((p) => {
-  const types = new Set(getRequestsByProject(seed, p.id).map((r) => r.type));
+  const types = new Set(getRequestsByProject(seed.requests, p.id).map((r) => r.type));
   return types.has("new") && types.has("change");
 })!;
 
@@ -35,8 +35,8 @@ describe("ProjectDetail", () => {
   });
 
   it("sayı kartları, talep listesi ve filtre tarayıcı verisinden aynen çalışır (AC-3)", () => {
-    const stats = getProjectStats(seed, project.id);
-    const requests = getRequestsByProject(seed, project.id);
+    const stats = getProjectStats(seed, seed.requests, project.id);
+    const requests = getRequestsByProject(seed.requests, project.id);
     render(<ProjectDetail project={project} />);
 
     expect(statValue("Talepler")).toBe(String(stats.requests));

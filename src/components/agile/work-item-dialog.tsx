@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { toRequestProjects } from "@/lib/demo/agile-reducer";
 import { getProjectRequirements, getUnlinkedDefectsForProject, isWorkItemLocked } from "@/lib/demo/agile-selectors";
 import { demoActions, useDemoState } from "@/lib/demo/store";
 import { STORY_POINTS, WORK_ITEM_TYPES, type StoryPoint, type WorkItem, type WorkItemType } from "@/lib/domain/types";
@@ -60,11 +61,11 @@ function WorkItemForm({ projectId, item, onCancel, onSaved }: {
   const requests = state.requests.filter((r) => r.projectId === projectId);
   const analyses = requestId ? state.analyses.filter((a) => a.requestId === requestId) : [];
   const requirements = useMemo(() => {
-    const all = getProjectRequirements(state, projectId);
+    const all = getProjectRequirements(state, state.requests, projectId);
     return requestId ? all.filter((r) => r.requestId === requestId) : all;
   }, [state, projectId, requestId]);
   const defectOptions = useMemo(() => {
-    const unlinked = getUnlinkedDefectsForProject(state, projectId);
+    const unlinked = getUnlinkedDefectsForProject(state, state.requests, projectId);
     const current = item?.defectId ? state.defects.find((d) => d.id === item.defectId) : undefined;
     return current && !unlinked.some((d) => d.id === current.id) ? [current, ...unlinked] : unlinked;
   }, [state, projectId, item]);
@@ -97,7 +98,7 @@ function WorkItemForm({ projectId, item, onCancel, onSaved }: {
       const ok = demoActions.updateWorkItem(item.id, {
         title, description, assigneeId: assigneeId || null, ...links,
         ...(locked ? {} : { type, storyPoints, estimateHours, defectId: type === "Hata" ? defectId : null }),
-      });
+      }, toRequestProjects(state.requests));
       if (!ok) return setSaveError("İş güncellenemedi. Bağlantıların projeyle uyumlu olduğundan ve seçilen hata kaydının başka bir işe bağlı olmadığından emin olun.");
       onSaved(`${item.code} güncellendi.`);
     } else {
@@ -106,7 +107,7 @@ function WorkItemForm({ projectId, item, onCancel, onSaved }: {
         ...(estimateHours !== null ? { estimateHours } : {}),
         requestId: links.requestId, analysisId: links.analysisId, requirementIds,
         defectId: type === "Hata" ? defectId : null,
-      });
+      }, toRequestProjects(state.requests));
       if (!id) return setSaveError("İş oluşturulamadı. Bağlantıların projeyle uyumlu olduğundan ve seçilen hata kaydının başka bir işe bağlı olmadığından emin olun.");
       onSaved("İş Product Backlog'a eklendi.");
     }

@@ -11,6 +11,7 @@ import type {
   NewWorkDetails,
   Priority,
   RequestStatus,
+  RequestType,
   RequirementStatus,
   RequirementType,
   SectionKind,
@@ -74,7 +75,9 @@ function applyRequestChanges(request: WorkRequest, changes: RequestChanges, now:
 }
 
 export type NewAnalysisInput = {
+  /** Sunucudaki talep (spec 0006); varlığını ve türünü çağıran sunucudan okumuştur. */
   requestId: string;
+  requestType: RequestType;
   title: string;
   description?: string;
   author: string;
@@ -280,10 +283,10 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
 
     case "analysis/create": {
       const { input, meta } = action;
-      const request = state.requests.find((r) => r.id === input.requestId);
-      if (!request) return state;
+      // Talep sunucudadır (spec 0006); tarayıcıdaki talep kopyasında aranmaz.
+      if (!input.requestId || !Object.hasOwn(DEFAULT_SECTIONS_BY_REQUEST_TYPE, input.requestType)) return state;
       const sections = input.usePresetSections
-        ? DEFAULT_SECTIONS_BY_REQUEST_TYPE[request.type].map((preset) =>
+        ? DEFAULT_SECTIONS_BY_REQUEST_TYPE[input.requestType].map((preset) =>
             createEmptySection(meta.newId(), preset.title, preset.kind)
           )
         : [];
@@ -294,7 +297,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
           {
             id: meta.newId(),
             code: nextCode(state.analyses, "ANL"),
-            requestId: request.id,
+            requestId: input.requestId,
             title: input.title.trim(),
             ...(input.description?.trim() ? { description: input.description.trim() } : {}),
             author: input.author.trim(),

@@ -48,7 +48,7 @@ describe("ProjectList", () => {
   it("sayılar tarayıcıdaki demo verisinden hesaplanır (AC-3)", () => {
     render(<ProjectList projects={seed.projects} />);
     seed.projects.forEach((project, index) => {
-      const stats = getProjectStats(seed, project.id);
+      const stats = getProjectStats(seed, seed.requests, project.id);
       const card = within(cards()[index]);
       const values = card.getAllByRole("definition").map((dd) => dd.textContent);
       expect(values).toEqual([stats.requests, stats.analyses, stats.requirements, stats.openDefects].map(String));

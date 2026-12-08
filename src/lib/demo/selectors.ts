@@ -1,7 +1,7 @@
 /**
  * Demo verisi üzerinde ilişki sorguları. Hepsi saf fonksiyondur.
  */
-import type { Analysis, DemoState, Requirement } from "../domain/types";
+import type { Analysis, DemoState, Requirement, WorkRequest } from "../domain/types";
 
 const byNewest = <T extends { createdAt: string }>(a: T, b: T) => b.createdAt.localeCompare(a.createdAt);
 
@@ -14,8 +14,9 @@ export const getRequest = (state: DemoState, requestId: string) =>
 export const getAnalysis = (state: DemoState, analysisId: string) =>
   state.analyses.find((a) => a.id === analysisId);
 
-export const getRequestsByProject = (state: DemoState, projectId: string) =>
-  state.requests.filter((r) => r.projectId === projectId).sort(byNewest);
+/** Projenin talepleri (sunucudan — spec 0006), en yeniden eskiye. */
+export const getRequestsByProject = (requests: readonly WorkRequest[], projectId: string) =>
+  requests.filter((r) => r.projectId === projectId).sort(byNewest);
 
 /** Talebin analizleri, en yeniden eskiye. Önceki analizler de listelenir. */
 export const getAnalysesByRequest = (state: DemoState, requestId: string): Analysis[] =>
@@ -36,11 +37,15 @@ export const getTestRunsByTestCase = (state: DemoState, testCaseId: string) =>
 export const getDefectsByRequirement = (state: DemoState, requirementId: string) =>
   state.defects.filter((d) => d.requirementId === requirementId);
 
-/** Bir projeye ait talep, analiz, gereksinim ve açık hata sayıları. */
-export function getProjectStats(state: DemoState, projectId: string) {
-  const requestIds = new Set(state.requests.filter((r) => r.projectId === projectId).map((r) => r.id));
+/**
+ * Bir projeye ait talep, analiz, gereksinim ve açık hata sayıları (spec 0006). Talepler sunucudan
+ * gelir; analiz, gereksinim ve hatalar tarayıcıdaki kayıtlardan, yalnızca bu taleplere talep
+ * kimliğiyle bağlı olanlar sayılır (sunucuda bulunmayan talebe bağlı kayıt sayılmaz).
+ */
+export function getProjectStats(state: DemoState, requests: readonly WorkRequest[], projectId: string) {
+  const projectRequests = requests.filter((r) => r.projectId === projectId);
+  const requestIds = new Set(projectRequests.map((r) => r.id));
   const requirementIds = new Set(state.requirements.filter((q) => requestIds.has(q.requestId)).map((q) => q.id));
-  const projectRequests = state.requests.filter((r) => requestIds.has(r.id));
   return {
     requests: projectRequests.length,
     newWorkRequests: projectRequests.filter((r) => r.type === "new").length,

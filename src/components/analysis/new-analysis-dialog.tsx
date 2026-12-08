@@ -62,6 +62,7 @@ function NewAnalysisForm({
     }
     const id = demoActions.createAnalysis({
       requestId: request.id,
+      requestType: request.type,
       title,
       description,
       author: DEMO_AUTHOR,

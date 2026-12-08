@@ -34,6 +34,7 @@ import {
   type DailyScrumInput,
   type NewSprintInput,
   type NewWorkItemInput,
+  type RequestProjects,
   type SprintChanges,
   type WorkItemChanges,
 } from "./agile-reducer";
@@ -282,12 +283,12 @@ export const demoActions = {
   /* ---------------- Agile / Sprint ---------------- */
 
   /** Product Backlog'a yeni iş alır; oluşan işin kimliğini döndürür (geçersizse null). */
-  createWorkItem(input: NewWorkItemInput): string | null {
-    return dispatchAndGetNewId("workItems", { type: "workItem/create", meta: createMeta(), input });
+  createWorkItem(input: NewWorkItemInput, requestProjects: RequestProjects): string | null {
+    return dispatchAndGetNewId("workItems", { type: "workItem/create", meta: createMeta(), input, requestProjects });
   },
 
-  updateWorkItem(workItemId: string, changes: WorkItemChanges): boolean {
-    return dispatchChanged({ type: "workItem/update", meta: createMeta(), workItemId, changes });
+  updateWorkItem(workItemId: string, changes: WorkItemChanges, requestProjects: RequestProjects): boolean {
+    return dispatchChanged({ type: "workItem/update", meta: createMeta(), workItemId, changes, requestProjects });
   },
 
   rankWorkItem(workItemId: string, direction: "up" | "down"): boolean {
