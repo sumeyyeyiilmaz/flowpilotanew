@@ -34,4 +34,5 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: proxy'de prefetch isteklerinde (`next-router-prefetch` / `purpose: prefetch` başlığı) API kontrolünü atla ya da kartlarda `prefetch={false}`; proje sayısı büyüyünce ele al — Deferred by: Sümeyye Yılmaz, 2026-12-07, yerelde 5 kart için etkisiz
 - **B-11** — Uygulama içinden bilinmeyen proje kimliğine gidince 404 sayfası tam sayfa yüklemeyle gelir ve sekme başlığı "FlowPilot" olur — Source: spec 0003, VERIFY round 1 (`src/proxy.ts`, `src/app/projeler/[projeId]/page.tsx`) — Severity: Info
   — Recommendation: 404 sayfasına anlamlı başlık (`not-found` metadata); istemci gezinmesinde proxy rewrite davranışını incele — Deferred by: Sümeyye Yılmaz, 2026-12-07, AC-8'in istediği 404 sayfası gösteriliyor
-
+- **B-14** — `POST /api/requests` geçersiz UTF-8 gövdeyle 400 yerine 500 dönüyor (`DecoderFallbackException`) — Source: spec 0006, VERIFY round 1 (`RequestRules.ReadString`) — Severity: Info
+  — Recommendation: gövde çözümleme hatasını doğrulama hatası olarak 400'e çeviren küçük bir fix ve test — Deferred by: Sümeyye Yılmaz, 2026-12-08, backend; spec 0006 kapsamı dışında
