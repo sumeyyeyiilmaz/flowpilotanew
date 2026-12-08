@@ -6,6 +6,7 @@ using FlowPilot.Api.Infrastructure.Seed;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FlowPilot.IntegrationTests;
 
@@ -244,6 +245,69 @@ public sealed class RequestsApiTests(PostgresFixture postgres)
         {
             foreach (var response in responses) response.Dispose();
         }
+    }
+
+    /// <summary>
+    /// AC-6 409 yolu, deterministik (review 1, M-2): test <c>TLP-007</c> kodlu satırı commit etmeden yazar;
+    /// API bu satırı görmez, aynı kodu üretir ve benzersiz indekste bekler. Test beklemeyi
+    /// <c>pg_stat_activity</c>'den görünce commit eder; API 409 döner ve kendi kaydını yazmaz.
+    /// </summary>
+    [Fact]
+    public async Task Create_with_colliding_code_returns_409_and_writes_nothing()
+    {
+        await using var api = await StartAsync(seed: true);
+
+        await using var blocker = new NpgsqlConnection(api.ConnectionString);
+        await blocker.OpenAsync(Token);
+        await using var transaction = await blocker.BeginTransactionAsync(Token);
+        await using (var insert = new NpgsqlCommand("""
+            INSERT INTO requests (id, code, project_id, type, title, description, requester, priority, status, created_at, updated_at, details)
+            VALUES ('tlp-engel', 'TLP-007', 'prj-101', 'new', 'Engelleyen talep', 'Engelleyen talep açıklaması', '', 'Orta', 'Taslak',
+                    now(), now(), '{"businessGoal":"","targetUsers":"","expectedBenefit":""}'::jsonb)
+            """, blocker, transaction))
+        {
+            await insert.ExecuteNonQueryAsync(Token);
+        }
+
+        var create = api.SendJsonAsync(HttpMethod.Post, "/api/requests", NewWorkBody().ToJsonString());
+        await WaitForLockWaitAsync(api.ConnectionString, create);
+        Assert.False(create.IsCompleted, "API isteği kilitte beklemeden tamamlandı.");
+        await transaction.CommitAsync(Token);
+
+        using var response = await create;
+        var text = await response.Content.ReadAsStringAsync(Token);
+        Assert.True(response.StatusCode == HttpStatusCode.Conflict, $"{(int)response.StatusCode} {text}");
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("Talep kodu çakıştı", (string?)JsonNode.Parse(text)!["title"]);
+        AssertNoInternals(text);
+
+        await using var context = api.Context();
+        Assert.Equal(7, await context.Requests.CountAsync(Token));
+        Assert.Equal("tlp-engel", await context.Requests.Where(r => r.Code == "TLP-007").Select(r => r.Id).SingleAsync(Token));
+    }
+
+    /// <summary>Bu veritabanında kilit bekleyen bir oturum görünene kadar bekler (en çok 15 sn).</summary>
+    private static async Task WaitForLockWaitAsync(string connectionString, Task request)
+    {
+        // pg_stat_activity işlem içinde anlık görüntülenir; her yoklama ayrı bağlantı ve işlemle.
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (DateTime.UtcNow < deadline)
+        {
+            await using (var connection = new NpgsqlConnection(connectionString))
+            {
+                await connection.OpenAsync(Token);
+                await using var command = new NpgsqlCommand("""
+                    SELECT count(*) FROM pg_stat_activity
+                    WHERE datname = current_database() AND wait_event_type = 'Lock' AND query ILIKE 'INSERT INTO%requests%'
+                    """, connection);
+                if ((long)(await command.ExecuteScalarAsync(Token))! > 0) return;
+            }
+
+            if (request.IsCompleted) Assert.Fail("API isteği kilit beklemeden tamamlandı.");
+            await Task.Delay(50, Token);
+        }
+
+        Assert.Fail("API isteği 15 sn içinde kilit beklemeye girmedi.");
     }
 
     // ---------------------------------------------------------------- doğrulama (AC-7)
@@ -530,6 +594,8 @@ public sealed class RequestsApiTests(PostgresFixture postgres)
             new(new DbContextOptionsBuilder<FlowPilotDbContext>().UseNpgsql(database.ConnectionString).Options);
 
         public FlowPilotDbContext Context() => CreateContext(database);
+
+        public string ConnectionString => database.ConnectionString;
 
         public async Task InsertRawRequestAsync(string id, string code)
         {
