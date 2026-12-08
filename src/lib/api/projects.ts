@@ -6,23 +6,11 @@
  * çağıran hata durumunu kendisi gösterir (spec 0003, AC-5, AC-9).
  */
 import { PROJECT_STATUSES, type Project } from "@/lib/domain/types";
+import { getJson, type ApiResult } from "./http";
 
-/**
- * Varsayılan adres `localhost`, `127.0.0.1` değil: backend `AllowedHosts: "localhost"` ile
- * başka Host başlıklarını 400 ile reddeder (specs/backlog.md B-6). docs/conventions.md'deki
- * `127.0.0.1` tuzağı yalnızca PostgreSQL bağlantıları içindir.
- */
-export const DEFAULT_API_URL = "http://localhost:5080";
+export { API_TIMEOUT_MS, DEFAULT_API_URL, type ApiResult } from "./http";
 
-/** Bu sürede yanıt gelmezse API'ye ulaşılamıyor sayılır (spec 0003, AC-5, AC-9). */
-export const API_TIMEOUT_MS = 10_000;
-
-export type ApiResult<T> = { kind: "ok"; data: T } | { kind: "error" };
 export type ProjectResult = ApiResult<Project> | { kind: "not-found" };
-
-function apiBaseUrl(): string {
-  return (process.env.FLOWPILOT_API_URL || DEFAULT_API_URL).replace(/\/+$/, "");
-}
 
 const PROJECT_STRING_FIELDS = ["id", "code", "name", "description", "owner", "startDate", "targetDate"] as const;
 
@@ -48,28 +36,6 @@ function toProject(value: Project): Project {
     startDate: value.startDate,
     targetDate: value.targetDate,
   };
-}
-
-type RawResponse = { kind: "ok"; body: unknown } | { kind: "not-found" } | { kind: "error" };
-
-/** GET isteği: zaman aşımı gövdenin okunmasını da kapsar; ağ ve ayrıştırma hataları `error` olur. */
-async function getJson(path: string): Promise<RawResponse> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
-  try {
-    const response = await fetch(`${apiBaseUrl()}${path}`, {
-      cache: "no-store", // her açılış güncel veri (spec 0003, AC-2)
-      headers: { Accept: "application/json" },
-      signal: controller.signal,
-    });
-    if (response.status === 404) return { kind: "not-found" };
-    if (!response.ok) return { kind: "error" };
-    return { kind: "ok", body: await response.json() };
-  } catch {
-    return { kind: "error" };
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 /** Tüm projeler, API'nin verdiği sırayla (koda göre artan). */
