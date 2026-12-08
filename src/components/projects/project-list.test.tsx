@@ -7,7 +7,7 @@ import type { Project } from "@/lib/domain/types";
 import { formatDate } from "@/lib/format";
 import { ProjectList } from "./project-list";
 
-// Spec 0003 — proje kayıtları prop'tan (API), sayılar tarayıcı verisinden.
+// Spec 0003/0006 — proje kayıtları ve talepler prop'tan (API), analiz/gereksinim/hata sayıları tarayıcı verisinden.
 const seed = createSeedState();
 
 beforeEach(() => window.localStorage.clear());
@@ -23,7 +23,7 @@ describe("ProjectList", () => {
       { ...seed.projects[1], name: "API'den gelen ad", status: "Beklemede" },
       seed.projects[0],
     ];
-    render(<ProjectList projects={fromApi} />);
+    render(<ProjectList projects={fromApi} requests={seed.requests} />);
 
     const links = cards();
     expect(links).toHaveLength(2);
@@ -40,13 +40,13 @@ describe("ProjectList", () => {
   });
 
   it("tarayıcı verisindeki projeleri değil yalnızca verilen projeleri gösterir", () => {
-    render(<ProjectList projects={[seed.projects[0]]} />);
+    render(<ProjectList projects={[seed.projects[0]]} requests={seed.requests} />);
     expect(cards()).toHaveLength(1);
     expect(screen.queryByText(seed.projects[1].name)).toBeNull();
   });
 
   it("sayılar tarayıcıdaki demo verisinden hesaplanır (AC-3)", () => {
-    render(<ProjectList projects={seed.projects} />);
+    render(<ProjectList projects={seed.projects} requests={seed.requests} />);
     seed.projects.forEach((project, index) => {
       const stats = getProjectStats(seed, seed.requests, project.id);
       const card = within(cards()[index]);
@@ -56,16 +56,30 @@ describe("ProjectList", () => {
   });
 
   it("demo verisinde karşılığı olmayan projede sayılar 0 ve 'Henüz talep yok' gösterir", () => {
-    render(<ProjectList projects={[{ ...seed.projects[0], id: "prj-yeni" }]} />);
+    render(<ProjectList projects={[{ ...seed.projects[0], id: "prj-yeni" }]} requests={seed.requests} />);
     const card = within(cards()[0]);
     expect(card.getAllByRole("definition").map((dd) => dd.textContent)).toEqual(["0", "0", "0", "0"]);
     expect(card.getByText("Henüz talep yok")).toBeTruthy();
   });
 
   it("boş listede 'Henüz proje yok' durum mesajını gösterir, hata göstermez (AC-4)", () => {
-    render(<ProjectList projects={[]} />);
+    render(<ProjectList projects={[]} requests={seed.requests} />);
     expect(screen.getByRole("status").textContent).toBe("Henüz proje yok");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
+  });
+
+  it("talep sayıları verilen (sunucu) taleplerden; yalnızca tarayıcıda bulunan talep ve ona bağlı analiz sayılmaz (spec 0006 AC-1, AC-2)", () => {
+    const project = seed.projects.find((p) => p.id === "prj-101")!;
+    const serverOnly = { ...seed.requests[0], id: "srv-001", code: "TLP-007" }; // prj-101, Yeni İş
+    const server = [...seed.requests.filter((r) => r.id !== "tlp-002"), serverOnly]; // tlp-002 yalnızca tarayıcıda
+    render(<ProjectList projects={[project]} requests={server} />);
+
+    const stats = getProjectStats(seed, server, project.id);
+    expect(stats).toMatchObject({ requests: 2, newWorkRequests: 2, changeRequests: 0, analyses: 1 });
+    const card = within(cards()[0]);
+    const values = card.getAllByRole("definition").map((dd) => dd.textContent);
+    expect(values).toEqual([stats.requests, stats.analyses, stats.requirements, stats.openDefects].map(String));
+    expect(card.getByText("2 yeni iş · 0 değişiklik")).toBeTruthy();
   });
 });

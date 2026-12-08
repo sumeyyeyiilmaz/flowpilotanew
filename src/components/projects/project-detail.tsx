@@ -9,22 +9,23 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getProjectStats, getRequestsByProject } from "@/lib/demo/selectors";
 import { useDemoState } from "@/lib/demo/store";
-import type { Project, RequestType } from "@/lib/domain/types";
+import type { Project, RequestType, WorkRequest } from "@/lib/domain/types";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Filter = "all" | RequestType;
 
 /**
- * Proje kaydı API'den prop olarak gelir (spec 0003). Sayılar, talep listesi ve filtre tarayıcıdaki
- * demo verisinden; projenin demo verisinde karşılığı yoksa sayılar sıfır, liste boştur (AC-10).
+ * Proje kaydı (spec 0003) ve talepler (spec 0006) API'den prop olarak gelir; talep listesi ve talep
+ * sayıları sunucudan, analiz/gereksinim/hata sayıları tarayıcıdaki kayıtlardan sunucu taleplerine
+ * talep kimliğiyle eşlenerek. Projenin talebi yoksa sayılar sıfır, liste boştur.
  */
-export function ProjectDetail({ project }: { project: Project }) {
+export function ProjectDetail({ project, requests: allRequests }: { project: Project; requests: WorkRequest[] }) {
   const state = useDemoState();
   const [filter, setFilter] = useState<Filter>("all");
 
-  const stats = getProjectStats(state, state.requests, project.id);
-  const requests = getRequestsByProject(state.requests, project.id);
+  const stats = getProjectStats(state, allRequests, project.id);
+  const requests = getRequestsByProject(allRequests, project.id);
   const visible = filter === "all" ? requests : requests.filter((r) => r.type === filter);
 
   const statCards: { label: string; value: number; icon: LucideIcon; className: string }[] = [

@@ -6,14 +6,14 @@ import { ProjectStatusBadge } from "@/components/common/status-badges";
 import { Card, CardContent } from "@/components/ui/card";
 import { getProjectStats } from "@/lib/demo/selectors";
 import { useDemoState } from "@/lib/demo/store";
-import type { Project } from "@/lib/domain/types";
+import type { Project, WorkRequest } from "@/lib/domain/types";
 import { formatDate } from "@/lib/format";
 
 /**
- * Proje kayıtları API'den prop olarak gelir (spec 0003); talep/analiz/gereksinim/hata sayıları
- * tarayıcıdaki demo verisinden hesaplanmaya devam eder.
+ * Proje kayıtları (spec 0003) ve talepler (spec 0006) API'den prop olarak gelir; analiz, gereksinim
+ * ve hata sayıları tarayıcıdaki kayıtlardan, sunucudaki taleplere talep kimliğiyle eşlenerek.
  */
-export function ProjectList({ projects }: { projects: Project[] }) {
+export function ProjectList({ projects, requests }: { projects: Project[]; requests: WorkRequest[] }) {
   const state = useDemoState();
 
   if (projects.length === 0) {
@@ -29,7 +29,7 @@ export function ProjectList({ projects }: { projects: Project[] }) {
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {projects.map((project) => {
-        const stats = getProjectStats(state, state.requests, project.id);
+        const stats = getProjectStats(state, requests, project.id);
         const metrics = [
           { label: "Talep", value: stats.requests },
           { label: "Analiz", value: stats.analyses },

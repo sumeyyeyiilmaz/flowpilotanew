@@ -5,6 +5,7 @@ import { LoadError } from "@/components/common/load-error";
 import { ProjectDetail } from "@/components/projects/project-detail";
 import { ProjectDetailSkeleton } from "@/components/projects/project-skeletons";
 import { fetchProject } from "@/lib/api/projects";
+import { fetchRequests } from "@/lib/api/requests";
 
 // Proje kaydı her istekte API'den gelir (spec 0003). Bilinmeyen kimlikler için gerçek HTTP 404,
 // sayfa çizilmeden önce src/proxy.ts tarafından (yine API'ye sorularak) döndürülür.
@@ -31,9 +32,10 @@ export default function Page({ params }: PageProps<"/projeler/[projeId]">) {
 
 export async function ProjectDetailForParams({ params }: { params: PageProps<"/projeler/[projeId]">["params"] }) {
   const { projeId } = await params;
-  const result = await getProject(projeId);
+  // Talepler (spec 0006) projeyle paralel okunur; biri okunamazsa hata durumu (G4).
+  const [result, requests] = await Promise.all([getProject(projeId), fetchRequests()]);
   // Proxy atlanırsa (ör. istemci tarafı gezinme) ikinci güvenlik ağı.
   if (result.kind === "not-found") notFound();
-  if (result.kind === "error") return <LoadError message="Proje yüklenemedi" backLink />;
-  return <ProjectDetail project={result.data} />;
+  if (result.kind === "error" || requests.kind !== "ok") return <LoadError message="Proje yüklenemedi" backLink />;
+  return <ProjectDetail project={result.data} requests={requests.data} />;
 }
