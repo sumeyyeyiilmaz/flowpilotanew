@@ -344,7 +344,14 @@ public sealed class RequestsApiTests(PostgresFixture postgres)
                      (HttpMethod.Patch, "/api/requests/tlp-001/status"),
                  })
         {
-            foreach (var payload in new[] { "{bozuk", "", "[1,2]", "\"metin\"" })
+            // Yinelenen alanlar (review 1, M-1): üst düzeyde ve iç içe nesnede.
+            foreach (var payload in new[]
+                     {
+                         "{bozuk", "", "[1,2]", "\"metin\"",
+                         """{"title":"Birinci başlık","title":"İkinci başlık"}""",
+                         """{"status":"Taslak","status":"Analizde"}""",
+                         """{"details":{"businessGoal":"a","businessGoal":"b"}}""",
+                     })
             {
                 using var response = await api.SendJsonAsync(method, url, payload);
                 var text = await response.Content.ReadAsStringAsync(Token);

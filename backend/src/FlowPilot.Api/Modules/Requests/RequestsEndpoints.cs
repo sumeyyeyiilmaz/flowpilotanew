@@ -144,16 +144,19 @@ public static class RequestsEndpoints
         return errors;
     }
 
+    private static readonly JsonDocumentOptions StrictBody = new() { AllowDuplicateProperties = false };
+
     /// <summary>
     /// Gövdeyi uç nokta kendisi okur (plan 0004, R3): Minimal API bağlaması Development'ta bozuk
     /// JSON'da istisna fırlatıp geliştirici hata sayfasına düşebilir. Bozuk, boş veya nesne olmayan
-    /// gövde <c>null</c> döner.
+    /// gövde <c>null</c> döner. Yinelenen alanlar ayrıştırmada reddedilir: aksi halde <see cref="JsonObject"/>
+    /// hatayı ilk alan erişiminde, yakalanmayan bir yerde fırlatır (500; review 1, M-1).
     /// </summary>
     private static async Task<JsonObject?> ReadBodyAsync(HttpRequest http, CancellationToken cancellationToken)
     {
         try
         {
-            return await JsonNode.ParseAsync(http.Body, cancellationToken: cancellationToken) as JsonObject;
+            return await JsonNode.ParseAsync(http.Body, documentOptions: StrictBody, cancellationToken: cancellationToken) as JsonObject;
         }
         catch (JsonException)
         {
