@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSeedState } from "@/lib/demo/seed";
 import { API_TIMEOUT_MS, DEFAULT_API_URL } from "./http";
-import { createRequest, fetchRequests, updateRequest, type RequestCreateInput } from "./requests";
+import { createRequest, fetchRequest, fetchRequests, updateRequest, type RequestCreateInput } from "./requests";
 
 // Spec 0005 — Talepler API istemcisi. fetch taklit edilir; gerçek ağ yok.
 const seedRequests = createSeedState().requests;
@@ -68,6 +68,8 @@ describe("fetchRequests (AC-1, AC-5)", () => {
   it.each([
     ["ulaşılamıyor", () => fetchMock.mockRejectedValue(new TypeError("fetch failed"))],
     ["5xx", () => fetchMock.mockResolvedValue(jsonResponse({}, 500))],
+    // B-13: gövde geçerli bir talep listesi olsa da 2xx dışı yanıt hatadır.
+    ["geçerli gövdeli 5xx", () => fetchMock.mockResolvedValue(jsonResponse(seedRequests, 503))],
     ["404", () => fetchMock.mockResolvedValue(jsonResponse({}, 404))],
     ["bozuk JSON", () => fetchMock.mockResolvedValue(new Response("{bozuk", { status: 200 }))],
     ["dizi değil", () => fetchMock.mockResolvedValue(jsonResponse({ items: [] }))],
@@ -88,6 +90,40 @@ describe("fetchRequests (AC-1, AC-5)", () => {
     vi.useFakeTimers();
     fetchMock.mockImplementation(hangingFetch);
     const pending = fetchRequests();
+    await vi.advanceTimersByTimeAsync(API_TIMEOUT_MS);
+    expect(await pending).toEqual({ kind: "error" });
+  });
+});
+
+describe("fetchRequest (spec 0006 AC-5, AC-7, AC-8)", () => {
+  it("talebi kimliği kodlayarak okur ve WorkRequest alanlarıyla döndürür", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ...seedRequests[0], gizli: "x" }));
+    expect(await fetchRequest("tlp 001")).toEqual({ kind: "ok", data: seedRequests[0] });
+    expect(fetchMock).toHaveBeenCalledWith(`${DEFAULT_API_URL}/api/requests/tlp%20001`, expect.anything());
+  });
+
+  it("404 → not-found", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ title: "Talep bulunamadı" }, 404));
+    expect(await fetchRequest("tlp-yok")).toEqual({ kind: "not-found" });
+  });
+
+  it.each([
+    ["ulaşılamıyor", () => fetchMock.mockRejectedValue(new TypeError("fetch failed"))],
+    ["5xx", () => fetchMock.mockResolvedValue(jsonResponse({}, 500))],
+    // B-13: gövde geçerli bir talep olsa da 2xx dışı yanıt hatadır.
+    ["geçerli gövdeli 5xx", () => fetchMock.mockResolvedValue(jsonResponse(seedRequests[0], 500))],
+    ["409", () => fetchMock.mockResolvedValue(jsonResponse(seedRequests[0], 409))],
+    ["bozuk JSON", () => fetchMock.mockResolvedValue(new Response("{bozuk", { status: 200 }))],
+    ["talep biçiminde değil", () => fetchMock.mockResolvedValue(jsonResponse({ ...seedRequests[0], type: "bug" }))],
+  ])("%s → error", async (_label, arrange) => {
+    arrange();
+    expect(await fetchRequest("tlp-001")).toEqual({ kind: "error" });
+  });
+
+  it("10 saniyede yanıt gelmezse error döner", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(hangingFetch);
+    const pending = fetchRequest("tlp-001");
     await vi.advanceTimersByTimeAsync(API_TIMEOUT_MS);
     expect(await pending).toEqual({ kind: "error" });
   });
@@ -126,6 +162,8 @@ describe("createRequest (AC-7, AC-9, AC-10)", () => {
     ["alan hatası olmayan 400", () => fetchMock.mockResolvedValue(jsonResponse({ title: "Geçersiz istek gövdesi" }, 400))],
     ["409", () => fetchMock.mockResolvedValue(jsonResponse({ title: "Talep kodu çakıştı" }, 409))],
     ["500", () => fetchMock.mockResolvedValue(jsonResponse({}, 500))],
+    // B-13: gövde geçerli bir talep olsa da 2xx dışı yanıt hatadır.
+    ["geçerli gövdeli 500", () => fetchMock.mockResolvedValue(jsonResponse(created, 500))],
     ["ulaşılamıyor", () => fetchMock.mockRejectedValue(new TypeError("fetch failed"))],
     ["bozuk 201 gövdesi", () => fetchMock.mockResolvedValue(jsonResponse({ id: "x" }, 201))],
   ])("%s → error", async (_label, arrange) => {

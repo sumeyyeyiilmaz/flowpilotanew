@@ -1,5 +1,5 @@
 /**
- * Talepler API istemcisi (spec 0005). Yalnızca sunucu tarafında (Talepler sayfası ve sunucu
+ * Talepler API istemcisi (spec 0005, spec 0006). Yalnızca sunucu tarafında (sayfalar ve sunucu
  * eylemleri) çağrılır; tarayıcı API'ye doğrudan gitmez.
  *
  * Hiçbir zaman exception fırlatmaz. Okuma `ok` / `error`, yazma `ok` / `invalid` (alan → Türkçe
@@ -140,6 +140,16 @@ export async function fetchRequests(): Promise<ApiResult<WorkRequest[]>> {
   if (result.kind !== "ok") return { kind: "error" }; // liste uç noktasında 404 beklenmez
   if (!Array.isArray(result.body) || !result.body.every(isWorkRequest)) return { kind: "error" };
   return { kind: "ok", data: result.body.map(toWorkRequest) };
+}
+
+export type RequestResult = ApiResult<WorkRequest> | { kind: "not-found" };
+
+/** Tek talep; API'de yoksa `not-found` (spec 0006, AC-7). */
+export async function fetchRequest(id: string): Promise<RequestResult> {
+  const result = await getJson(`/api/requests/${encodeURIComponent(id)}`);
+  if (result.kind !== "ok") return result;
+  if (!isWorkRequest(result.body)) return { kind: "error" };
+  return { kind: "ok", data: toWorkRequest(result.body) };
 }
 
 export function createRequest(input: RequestCreateInput): Promise<RequestWriteResult> {
