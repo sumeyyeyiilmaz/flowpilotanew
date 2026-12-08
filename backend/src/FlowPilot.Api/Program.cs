@@ -2,6 +2,7 @@
 using FlowPilot.Api.Infrastructure;
 using FlowPilot.Api.Infrastructure.Seed;
 using FlowPilot.Api.Modules.Projects;
+using FlowPilot.Api.Modules.Requests;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -16,6 +17,9 @@ builder.Services.AddHealthChecks().AddDbContextCheck<FlowPilotDbContext>("databa
 // Bağlantı dizesi çalışma anında okunur: testler ve ortam değişkenleri yapılandırmayı sonradan ekler.
 builder.Services.AddDbContext<FlowPilotDbContext>((services, options) =>
     options.UseNpgsql(BuildConnectionString(services.GetRequiredService<IConfiguration>())));
+
+// Modüller arası açık arayüzler (docs/architecture.md, kural 7).
+builder.Services.AddScoped<ProjectLookup>();
 
 var app = builder.Build();
 
@@ -33,6 +37,7 @@ app.UseStatusCodePages();
 
 app.MapHealthChecks("/health");
 app.MapProjectsEndpoints();
+app.MapRequestsEndpoints();
 
 app.Run();
 
