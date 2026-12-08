@@ -146,7 +146,7 @@ npm ci
 npm run dev
 ```
 
-Uygulama http://localhost:3000 adresinde açılır (sunucu yalnızca `localhost`'a bağlanır; ağdaki diğer makinelerden ve `127.0.0.1` ile erişilmez — `docs/security.md`). İlk açılışta sentetik demo verisiyle başlar; yapılan değişiklikler tarayıcıda saklanır. Başlangıç verisine dönmek için sol menünün altındaki **Demo verisini sıfırla** düğmesi kullanılabilir.
+Uygulama http://localhost:3000 adresinde açılır (sunucu yalnızca bu makinenin loopback adresine bağlanır, ağdan erişilmez; `127.0.0.1` mi `[::1]` mi olacağı işletim sistemine bağlıdır — her zaman `http://localhost:3000` kullanın, `docs/security.md`). İlk açılışta sentetik demo verisiyle başlar; yapılan değişiklikler tarayıcıda saklanır. Başlangıç verisine dönmek için sol menünün altındaki **Demo verisini sıfırla** düğmesi kullanılabilir.
 
 ### Backend (Projeler ekranları için)
 
