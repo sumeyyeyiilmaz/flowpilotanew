@@ -10,6 +10,7 @@ import type { WorkRequest } from "@/lib/domain/types";
 // Spec 0006 — Analiz çalışma alanı: talep sunucudan (prop), analizler tarayıcıdan.
 const search = { params: new URLSearchParams() };
 const router = { replace: vi.fn(), refresh: vi.fn() };
+const replaceState = vi.spyOn(window.history, "replaceState");
 vi.mock("next/navigation", () => ({ useSearchParams: () => search.params, useRouter: () => router }));
 
 const { AnalysisWorkspace } = await import("./analysis-workspace");
@@ -30,7 +31,11 @@ beforeEach(() => {
   demoActions.resetDemoData();
   search.params = new URLSearchParams();
   router.replace.mockReset();
+  replaceState.mockReset();
 });
+
+/** `history.replaceState` ile yazılan son adres (seçim sunucu bileşenini yeniden çalıştırmaz — M-1). */
+const lastReplacedUrl = () => replaceState.mock.calls.at(-1)?.[2] as string | undefined;
 afterEach(cleanup);
 
 describe("AnalysisWorkspace — sunucu talebi (AC-5)", () => {
@@ -66,7 +71,8 @@ describe("AnalysisWorkspace — sunucuda oluşturulan talep için analiz (AC-6)"
 
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByText("Yeni analiz oluşturuldu. Önceki analizler korunuyor.")).toBeTruthy();
-    const createdId = router.replace.mock.calls.at(-1)?.[0] as string;
+    const createdId = lastReplacedUrl();
+    expect(router.replace).not.toHaveBeenCalled();
     expect(createdId).toMatch(/^\/talepler\/analiz\?talep=srv-001&analiz=/);
 
     const stored = JSON.parse(window.localStorage.getItem(DEMO_STORAGE_KEY) ?? "{}");
@@ -81,6 +87,36 @@ describe("AnalysisWorkspace — sunucuda oluşturulan talep için analiz (AC-6)"
     // Talepler ekranında bu talebin analiz sayısı 1 (analiz sayıları tarayıcıdan, talep kimliğiyle).
     render(<RequestsWorkspace actions={{ create: vi.fn(), update: vi.fn() }} data={{ kind: "ok", requests: [serverOnly], projects: [prj101] }} />);
     expect(screen.getByRole("link", { name: "TLP-007 analizleri (1)" })).toBeTruthy();
+  });
+});
+
+describe("AnalysisWorkspace — seçim yalnızca adresi eşitler (review M-1)", () => {
+  const tlp001Analyses = seed.analyses.filter((a) => a.requestId === tlp001.id);
+
+  it("analiz seçimi router.replace kullanmaz (sunucu bileşeni yeniden çalışmaz); adres history.replaceState ile yazılır", () => {
+    const target = demoActions.createAnalysis({ requestId: tlp001.id, requestType: tlp001.type, title: "İkinci analiz", author: "Demo", usePresetSections: false });
+    render(<AnalysisWorkspace data={{ kind: "ok", request: tlp001, project: prj101 }} />);
+    const picker = screen.getByLabelText(/^Analiz \(/) as HTMLSelectElement;
+    expect(picker.options).toHaveLength(2);
+    fireEvent.change(picker, { target: { value: target } });
+
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(lastReplacedUrl()).toBe(`/talepler/analiz?talep=${tlp001.id}&analiz=${target}`);
+  });
+
+  it("geçersiz analiz parametresi ve uyarıyı kapatma da router.replace kullanmaz", () => {
+    search.params = new URLSearchParams({ talep: tlp001.id, analiz: "yok-boyle-analiz" });
+    render(<AnalysisWorkspace data={{ kind: "ok", request: tlp001, project: prj101 }} />);
+    expect(lastReplacedUrl()).toBe(`/talepler/analiz?talep=${tlp001.id}&analiz=${tlp001Analyses[0].id}&uyari=analiz-bulunamadi`);
+
+    cleanup();
+    replaceState.mockReset();
+    search.params = new URLSearchParams({ talep: tlp001.id, uyari: "analiz-bulunamadi" });
+    render(<AnalysisWorkspace data={{ kind: "ok", request: tlp001, project: prj101 }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Uyarıyı kapat" }));
+
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(lastReplacedUrl()).toBe(`/talepler/analiz?talep=${tlp001.id}&analiz=${tlp001Analyses[0].id}`);
   });
 });
 

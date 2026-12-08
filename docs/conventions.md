@@ -91,6 +91,10 @@
 - `fetch`'e `signal` (ör. `AbortController` zaman aşımı) verilince Next aynı render'daki istekleri
   birleştirmez; `generateMetadata` ile sayfa aynı veriyi ayrı ayrı çeker ve birbiriyle çelişebilir.
   Aynı render'da paylaşılan okumayı React `cache()` ile sar — from plan 0003 fix-1, 2026-12-04.
+- İstemcide yalnızca adresi eşitleyen sorgu parametresi değişikliği (seçim, uyarı kapatma)
+  `router.replace`/`router.push` ile yapılmaz: bunlar sunucu bileşenini yeniden çalıştırır (her
+  seferinde API okuması, API düşmüşse ekran hata durumuna döner). `window.history.replaceState`
+  kullan; Next bunu `useSearchParams` ile eşitler — from plan 0006 fix-1, 2026-12-08.
 - `JsonNode.Parse`/`ParseAsync` yinelenen alanlı JSON'u (`{"a":1,"a":2}`) varsayılan olarak kabul eder;
   `JsonObject` hatayı ayrıştırmada değil ilk alan erişiminde fırlatır → `try` dışındaysa 500. Elle okunan
   gövdeyi `JsonDocumentOptions { AllowDuplicateProperties = false }` ile ayrıştır — from plan 0004 fix-1, 2026-12-08.

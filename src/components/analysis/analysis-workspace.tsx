@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, FileText, Info, Plus, X } from "lucide-react";
 import { LoadError } from "@/components/common/load-error";
 import { SaveNotice } from "@/components/common/save-notice";
@@ -23,6 +23,14 @@ import { RequirementsPanel } from "./requirements-panel";
 const MISSING_ANALYSIS_WARNING = "analiz-bulunamadi";
 
 /**
+ * Seçim yalnızca adresi eşitler: `router.replace` sunucu bileşenini (talep okuması) yeniden çalıştırır,
+ * `history.replaceState` çalıştırmaz; Next bunu `useSearchParams` ile eşitler (spec 0006 review M-1).
+ */
+function replaceQuery(href: string) {
+  window.history.replaceState(null, "", href);
+}
+
+/**
  * Bağlantıdaki talep sunucudan (spec 0006): `ok` talep ve projesi (proje sunucuda yoksa `null`),
  * `not-found` talep sunucuda yok veya bağlantıda talep yok, `error` sunucudan okunamadı.
  */
@@ -34,7 +42,6 @@ export type AnalysisData =
 /** Talep sunucudan prop olarak gelir; analiz ve gereksinimler tarayıcıdaki kayıtlardan (spec 0006). */
 export function AnalysisWorkspace({ data }: { data: AnalysisData }) {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const state = useDemoState();
   const hydrated = useDemoHydrated();
 
@@ -55,10 +62,8 @@ export function AnalysisWorkspace({ data }: { data: AnalysisData }) {
   const resolvedRequestId = request?.id;
   useEffect(() => {
     if (!invalidAnalysisParam || !resolvedRequestId) return;
-    router.replace(`${analysisHref(resolvedRequestId, fallbackAnalysisId)}&uyari=${MISSING_ANALYSIS_WARNING}`, {
-      scroll: false,
-    });
-  }, [invalidAnalysisParam, resolvedRequestId, fallbackAnalysisId, router]);
+    replaceQuery(`${analysisHref(resolvedRequestId, fallbackAnalysisId)}&uyari=${MISSING_ANALYSIS_WARNING}`);
+  }, [invalidAnalysisParam, resolvedRequestId, fallbackAnalysisId]);
 
   if (data.kind === "error") return <LoadError message="Talep yüklenemedi" />;
   if (!request) {
@@ -83,7 +88,7 @@ export function AnalysisWorkspace({ data }: { data: AnalysisData }) {
   const requirements = selected ? getRequirementsByAnalysis(state, selected.id) : [];
   const requestRequirementCount = getRequirementsByRequest(state, request.id).length;
 
-  const select = (analysisId: string) => router.replace(analysisHref(request.id, analysisId), { scroll: false });
+  const select = (analysisId: string) => replaceQuery(analysisHref(request.id, analysisId));
 
   return (
     <div className="flex flex-col gap-6">
@@ -124,7 +129,7 @@ export function AnalysisWorkspace({ data }: { data: AnalysisData }) {
           </span>
           <button
             type="button"
-            onClick={() => router.replace(analysisHref(request.id, selected?.id), { scroll: false })}
+            onClick={() => replaceQuery(analysisHref(request.id, selected?.id))}
             aria-label="Uyarıyı kapat"
             className="rounded p-0.5 outline-none hover:bg-sky-500/15 focus-visible:ring-3 focus-visible:ring-ring/50"
           >
