@@ -409,10 +409,20 @@ function RequestForm({
             </Link>
           </Button>
         )}
-        <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
+        {/* disabled yerine aria-disabled: beklerken klavye odağı düğmede kalır (review L-3, 0003 I-1);
+            tıklama ve gönderim kodla engellenir (saving / savingRef). */}
+        <Button
+          type="button"
+          variant="outline"
+          aria-disabled={saving || undefined}
+          className="aria-disabled:opacity-50"
+          onClick={() => {
+            if (!savingRef.current) onCancel();
+          }}
+        >
           Vazgeç
         </Button>
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" aria-disabled={saving || undefined} className="aria-disabled:opacity-50">
           {saving ? "Kaydediliyor…" : isEdit ? "Değişiklikleri kaydet" : "Talebi oluştur"}
         </Button>
       </DialogFooter>

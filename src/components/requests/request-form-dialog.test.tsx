@@ -211,9 +211,15 @@ describe("Kayıt hatası ve bekleme (AC-10)", () => {
       submit();
     });
 
-    const saveButton = screen.getByRole("button", { name: "Kaydediliyor…" }) as HTMLButtonElement;
-    expect(saveButton.disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Vazgeç" }) as HTMLButtonElement).disabled).toBe(true);
+    // Devre dışı: aria-disabled (odak düğmede kalır — review L-3); tıklamalar etkisizdir.
+    const saveButton = screen.getByRole("button", { name: "Kaydediliyor…" });
+    expect(saveButton.getAttribute("aria-disabled")).toBe("true");
+    const cancelButton = screen.getByRole("button", { name: "Vazgeç" });
+    expect(cancelButton.getAttribute("aria-disabled")).toBe("true");
+    saveButton.focus();
+    expect(document.activeElement).toBe(saveButton);
+    await act(async () => fireEvent.click(saveButton));
+    fireEvent.click(cancelButton);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
     await act(async () => submit());
