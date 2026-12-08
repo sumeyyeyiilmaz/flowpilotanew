@@ -1,6 +1,6 @@
 # Spec 0004 — Backend Talepler modülü (okuma ve yazma)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0004-plan.md`
 - Self-critique: done
@@ -81,47 +81,47 @@ none — no user interface (ekranlar bu spec'te değişmez; Talepler ekranı spe
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Boş bir veritabanında migration'lar talepler şemasını oluşturur; ikinci kez
+- [x] AC-1 — Boş bir veritabanında migration'lar talepler şemasını oluşturur; ikinci kez
   uygulanınca değişiklik olmaz; spec 0002 şemasında proje verisi bulunan bir veritabanına
   uygulanınca projeler (sayı ve alanlar) aynı kalır.
-- [ ] AC-2 — Geliştirme seed'i yüklendiğinde veritabanındaki talepler frontend seed'indeki 6
+- [x] AC-2 — Geliştirme seed'i yüklendiğinde veritabanındaki talepler frontend seed'indeki 6
   taleple (TLP-001…TLP-006) birebir aynıdır (kimlik, kod, proje, tür, tüm alanlar, ayrıntılar, tarih metinleri);
   seed ikinci kez yüklenince talep sayısı değişmez.
-- [ ] AC-3 — Liste uç noktası tüm talepleri koda göre artan sırada, `WorkRequest` alan
+- [x] AC-3 — Liste uç noktası tüm talepleri koda göre artan sırada, `WorkRequest` alan
   adlarıyla 200 ile döndürür; hiç talep yokken 200 ve boş dizi döner.
-- [ ] AC-4 — Var olan kimlikle tek talep 200 ile döner; bilinmeyen kimlikle 404 ve
+- [x] AC-4 — Var olan kimlikle tek talep 200 ile döner; bilinmeyen kimlikle 404 ve
   ProblemDetails (Türkçe başlık), yanıtta stack trace, SQL veya tip adı yoktur.
-- [ ] AC-5 — Geçerli bir "Yeni İş Talebi" ve geçerli bir "Mevcut Sistem Değişikliği" oluşturma
+- [x] AC-5 — Geçerli bir "Yeni İş Talebi" ve geçerli bir "Mevcut Sistem Değişikliği" oluşturma
   isteği 201 ile oluşturulan talebi döndürür; kayıt sonradan tek talep uç noktasıyla aynı
   değerlerle okunur; durum verilmediğinde "Taslak"tır; başlık ve açıklama kırpılmıştır.
-- [ ] AC-6 — Oluşturmada kod, son koddan bir sonrakidir (seed'den sonra `TLP-007`, ardından
+- [x] AC-6 — Oluşturmada kod, son koddan bir sonrakidir (seed'den sonra `TLP-007`, ardından
   `TLP-008`); istemcinin gönderdiği `id`, `code`, `createdAt`, `updatedAt` yok sayılır;
   `createdAt` ile `updatedAt` eşittir ve isteğin zamanıdır. Aynı anda gelen oluşturma
   istekleri aynı kodu almaz: kod çakışmasında istek 409 döner ve kayıt oluşmaz (G6).
-- [ ] AC-7 — Oluşturma ve düzenlemede sınır değerleri: başlık kırpıldıktan sonra 4 ve 121
+- [x] AC-7 — Oluşturma ve düzenlemede sınır değerleri: başlık kırpıldıktan sonra 4 ve 121
   karakter → 400; 5 ve 120 → kabul; açıklama 9 ve 2001 → 400; 10 ve 2000 → kabul. Boş/yalnız
   boşluk başlık veya açıklama, eksik ya da sunucuda olmayan proje, tanımsız tür, öncelik, durum
   veya etki düzeyi, 121 karakterlik talep sahibi, 2001 karakterlik ayrıntı metni, ISO biçiminde
   olmayan bitiş tarihi → 400; yanıt hatalı her alanın adını ve Türkçe mesajını içerir. Bozuk JSON
   veya boş gövde → 400 ProblemDetails, iç ayrıntı yok; bilinmeyen alanlar yok sayılır. Hiçbir
   durumda veritabanında kayıt oluşmaz veya değişmez (G3–G5).
-- [ ] AC-8 — Düzenleme yalnızca gönderilen alanları günceller (gönderilmeyenler aynı kalır;
+- [x] AC-8 — Düzenleme yalnızca gönderilen alanları günceller (gönderilmeyenler aynı kalır;
   `dueDate: null` bitiş tarihini kaldırır — G2), `updatedAt`'i yeniler, `id`, `code` ve
   `createdAt`'i değiştirmez; tür aynıyken ayrıntılar korunur, tür değişince yeni türün boş
   varsayılanlarına döner (değişiklik talebinde etki düzeyi "Orta"). Bilinmeyen kimlikle
   düzenleme 404 döner.
-- [ ] AC-9 — Durum değiştirme yalnızca durumu ve `updatedAt`'i değiştirir; tanımsız durum → 400,
+- [x] AC-9 — Durum değiştirme yalnızca durumu ve `updatedAt`'i değiştirir; tanımsız durum → 400,
   bilinmeyen kimlik → 404; ikisinde de kayıt değişmez.
-- [ ] AC-10 — `./scripts/check --fast` talep kurallarının veritabanısız testlerini, tam profil
+- [x] AC-10 — `./scripts/check --fast` talep kurallarının veritabanısız testlerini, tam profil
   ek olarak gerçek PostgreSQL entegrasyon testlerini çalıştırır; ikisi de yeşildir, CI yeşildir;
   bilerek bozulan bir talep kuralı ilgili profili kırmızıya çevirir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
