@@ -17,9 +17,11 @@ katmanının yerine geçebileceği tek nokta olarak tutulur.
 **modüler monolit** kurulur. Durum: iskelet spec 0002 ile kuruldu (Projeler, salt okunur); her
 modül kendi spec'iyle API'ye geçene kadar frontend `localStorage` ile çalışır (aşamalı geçiş). **Geçen modüller:**
 Projeler ekranlarındaki proje kaydı (spec 0003) — Next.js sunucu tarafında `src/lib/api` ile API'den
-okunur (tarayıcı API'ye doğrudan gitmez, CORS yok); sayılar ve talepler hâlâ `localStorage`'dan. Talepler
-modülünün backend'i hazır (spec 0004: okuma + yazma, iş kuralları sunucuda); ekranlar spec 0005/0006 ile
-bağlanana kadar talepleri tarayıcıdan okur. Geçiş
+okunur (tarayıcı API'ye doğrudan gitmez, CORS yok); sayılar hâlâ `localStorage`'dan. Talepler
+modülünün backend'i hazır (spec 0004: okuma + yazma, iş kuralları sunucuda); Talepler ekranı spec 0005 ile
+sunucuya bağlı — liste sunucu tarafında okunur, oluşturma/düzenleme Next.js sunucu eylemleriyle
+(`src/app/talepler/actions.ts`) API'ye yazılır. Talebe bakan diğer ekranlar spec 0006'ya kadar talepleri
+tarayıcıdan okur. Geçiş
 süresince iş kurallarının iki kopyası vardır; sunucudaki yetkili kaynaktır.
 
 **Stack (onaylı, bootstrap 2026-11-27).**
