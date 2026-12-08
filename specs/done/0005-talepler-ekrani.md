@@ -1,6 +1,6 @@
 # Spec 0005 — Talepler ekranını sunucuya bağlama
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0005-plan.md`
 - Self-critique: done
@@ -94,60 +94,60 @@ tasarım.
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Sunucu çalışırken Talepler ekranı sunucunun döndürdüğü tüm talepleri bugünkü sırayla
+- [x] AC-1 — Sunucu çalışırken Talepler ekranı sunucunun döndürdüğü tüm talepleri bugünkü sırayla
   (güncellenme zamanına göre en yeni önce) gösterir; her satırdaki kod, başlık, proje adı, tür,
   durum, öncelik ve güncelleme tarihi sunucudaki değerlerle aynıdır; "x / y talep gösteriliyor"
   sunucudaki talep sayısını verir.
-- [ ] AC-2 — Veritabanında bir talebin başlığı ve durumu değiştirildikten sonra ekran yeniden
+- [x] AC-2 — Veritabanında bir talebin başlığı ve durumu değiştirildikten sonra ekran yeniden
   açıldığında yeni değerler görünür; yalnızca tarayıcı verisinde bulunan bir talep ekranda
   görünmez ve tarayıcı verisi değişmeden kalır.
-- [ ] AC-3 — Tür sekmeleri (Tümü / Yeni İş / Değişiklik) ve sayıları, proje filtresi, durum
+- [x] AC-3 — Tür sekmeleri (Tümü / Yeni İş / Değişiklik) ve sayıları, proje filtresi, durum
   filtresi ve arama sunucu verisi üzerinde bugünkü gibi çalışır; proje filtresi ve formdaki proje
   seçenekleri sunucudaki projelerdir (sunucuda olup tarayıcı verisinde olmayan bir proje de
   seçilebilir).
-- [ ] AC-4 — Sunucu boş talep listesi döndürdüğünde "Henüz talep yok. İlk talebi oluşturun." boş
+- [x] AC-4 — Sunucu boş talep listesi döndürdüğünde "Henüz talep yok. İlk talebi oluşturun." boş
   durumu ve "Yeni talep" düğmesi gösterilir; hata mesajı gösterilmez.
-- [ ] AC-5 — Talepler veya projeler okunurken sunucuya ulaşılamıyorsa, sunucu 2xx dışı bir durum
+- [x] AC-5 — Talepler veya projeler okunurken sunucuya ulaşılamıyorsa, sunucu 2xx dışı bir durum
   kodu döndürüyorsa, yanıt bozuk/beklenen biçimde değilse veya sunucu 10 saniye içinde yanıt
   vermiyorsa ekran "Talepler yüklenemedi" hata durumunu (ekran okuyucuya duyurulan) ve "Tekrar
   dene" düğmesini gösterir; sayfa çökmez, tarayıcıdaki talep verisi gösterilmez. Sunucu yeniden
   erişilebilir olduğunda "Tekrar dene" listeyi yükler.
-- [ ] AC-6 — Sunucu yanıtı gelene kadar liste, `aria-busy="true"` ve açıklayıcı etiket taşıyan
+- [x] AC-6 — Sunucu yanıtı gelene kadar liste, `aria-busy="true"` ve açıklayıcı etiket taşıyan
   yükleniyor iskeletini gösterir.
-- [ ] AC-7 — Geçerli bir "Yeni İş Talebi" ve geçerli bir "Mevcut Sistem Değişikliği" formdan
+- [x] AC-7 — Geçerli bir "Yeni İş Talebi" ve geçerli bir "Mevcut Sistem Değişikliği" formdan
   oluşturulduğunda talep sunucuya kaydedilir; form kapanır, "<sunucunun verdiği kod> oluşturuldu."
   bildirimi görünür, filtreler temizlenir, liste sunucudan yenilenir ve yeni satır vurgulanır;
   sayfa yeniden açıldığında talep listededir. Tarayıcı verisine talep eklenmez.
-- [ ] AC-8 — Bir talep formdan düzenlendiğinde (başlık, açıklama, proje, tür, öncelik, durum)
+- [x] AC-8 — Bir talep formdan düzenlendiğinde (başlık, açıklama, proje, tür, öncelik, durum)
   değişiklik sunucuya kaydedilir; "<kod> güncellendi." bildirimi görünür, liste sunucudan yenilenir,
   talep sunucunun verdiği güncellenme zamanıyla listenin en üstüne çıkar ve vurgulanır; sayfa
   yeniden açıldığında yeni değerler görünür. Tarayıcı verisindeki talep değişmez. Düzenleme
   formunun açıklaması "Talep bilgilerini güncelleyin. Değişiklikler sunucuya kaydedilir." olur
   (G1, G7). Hiçbir alan değiştirilmeden Kaydet'e basılırsa sunucuya istek gitmez, form bildirimsiz
   kapanır ve hata gösterilmez (G2).
-- [ ] AC-9 — Sunucu kaydı alan hatalarıyla reddettiğinde (ör. proje sunucuda yok) form açık
+- [x] AC-9 — Sunucu kaydı alan hatalarıyla reddettiğinde (ör. proje sunucuda yok) form açık
   kalır, girilen değerler korunur, her hata ilgili alanın altında sunucunun mesajıyla gösterilir
   (`aria-invalid`, `aria-describedby`) ve odak ilk hatalı alana gider; hiçbir talep oluşmaz veya
   değişmez.
-- [ ] AC-10 — Kayıt sırasında sunucuya ulaşılamazsa, sunucu formdaki alanlara ait olmayan bir hata
+- [x] AC-10 — Kayıt sırasında sunucuya ulaşılamazsa, sunucu formdaki alanlara ait olmayan bir hata
   (ör. 404, 409, 5xx, formda bulunmayan alan için alan hatası) döndürürse veya 10 saniye içinde
   yanıt vermezse form açık kalır, değerler korunur ve formun
   üstünde "Talep kaydedilemedi. Lütfen tekrar deneyin." uyarısı (alert) gösterilir. Kayıt sürerken
   Kaydet düğmesi devre dışıdır ve "Kaydediliyor…" yazar; İptal, Esc ve dışarı tıklama formu
   kapatmaz; Kaydet'e art arda basmak tek bir talep oluşturur (G3–G5). Kayıt başarılı olup liste
   ardından okunamazsa form kapanır, bildirim gösterilir ve liste AC-5 hata durumunu gösterir (G6).
-- [ ] AC-11 — Aynı tarayıcı verisiyle seed taleplerinin analiz sayıları ve analiz bağlantıları bu
+- [x] AC-11 — Aynı tarayıcı verisiyle seed taleplerinin analiz sayıları ve analiz bağlantıları bu
   değişiklikten önceki değerlerin aynısıdır; sunucuda yeni oluşturulan bir talebin analiz sayısı
   0'dır.
-- [ ] AC-12 — Talepler dışındaki ekranlar (Genel Bakış, Projeler, Analiz, Sprint planlama, Pano,
+- [x] AC-12 — Talepler dışındaki ekranlar (Genel Bakış, Projeler, Analiz, Sprint planlama, Pano,
   Metrikler) bugünkü gibi açılır ve aynı tarayıcı verisiyle aynı içeriği gösterir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
