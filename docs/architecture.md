@@ -56,14 +56,16 @@ app/ (rotalar, ince) → components/<özellik> → lib/demo (store, reducer, sel
 | `src/components/common` · `layout` | Paylaşılan parçalar · uygulama kabuğu, menü, demo veri/yedek kontrolleri. | — |
 | `src/components/ui` | shadcn temel bileşenleri. | — |
 | `src/lib/demo` | Store, reducer'lar (`reducer.ts`, `agile-reducer.ts`), selector'lar, seed, doğrulama, migration, `storage.ts`. | **Demo durumu** (`DemoState`) ve tarayıcı kaydı |
-| `src/lib/api` | Backend HTTP istemcisi (yalnızca sunucu tarafı: sayfalar ve proxy). 10 sn zaman aşımı, yanıt doğrulama, `ok` / `not-found` / `error` sonucu; exception fırlatmaz. Yalnızca `lib/domain` import eder. | — |
+| `src/lib/api` | Backend HTTP istemcisi (yalnızca sunucu tarafı: sayfalar, sunucu eylemleri ve proxy). 10 sn zaman aşımı, yanıt doğrulama, okumada `ok` / `not-found` / `error`, yazmada `ok` / `invalid` (alan hataları) / `error` sonucu; exception fırlatmaz. Yalnızca `lib/domain` import eder. Bileşenler buradan yalnızca tip import eder. | — |
 | `src/lib/domain` | Alan tipleri ve değer kümeleri. | Alan modeli |
 | `src/lib/format.ts` · `utils` | Tarih biçimlendirme (Europe/Istanbul, `tr-TR`) · `cn` yardımcıları. | — |
 
 ## Communication rules
 
 - Bileşenler durumu yalnızca store'un dışa açtığı eylemlerle (reducer) değiştirir, yalnızca
-  selector'larla okur. Doğrudan durum mutasyonu yoktur.
+  selector'larla okur. Doğrudan durum mutasyonu yoktur. Sunucuya geçmiş modüllerde (Talepler,
+  spec 0005) kayıt, rotanın sunucu eylemleriyle (`src/app/<rota>/actions.ts`) yapılır; sayfa eylemleri
+  bileşene prop olarak verir — bileşenler `app/`'i import etmez (yön `app → components`).
 - Reducer'lar saftır ve exception fırlatmaz (`docs/conventions.md`, Error handling).
 - Sekmeler arası eşitleme ve kayıt durumu store üzerinden yürür; bileşen `localStorage`'a dokunmaz.
 

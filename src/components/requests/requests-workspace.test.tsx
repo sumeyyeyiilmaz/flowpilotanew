@@ -7,8 +7,8 @@ import { formatShortDate } from "@/lib/format";
 
 // Spec 0005 — Talepler ekranı: talepler ve projeler prop'tan (sunucu), analizler tarayıcıdan.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-const actions = vi.hoisted(() => ({ createRequestAction: vi.fn(), updateRequestAction: vi.fn() }));
-vi.mock("@/app/talepler/actions", () => actions);
+const actions = { createRequestAction: vi.fn(), updateRequestAction: vi.fn() };
+const saveActions = { create: actions.createRequestAction, update: actions.updateRequestAction };
 
 const { RequestsWorkspace } = await import("./requests-workspace");
 
@@ -19,7 +19,7 @@ beforeEach(() => window.localStorage.clear());
 afterEach(cleanup);
 
 function renderOk(requests: WorkRequest[], projects: Project[] = seed.projects) {
-  return render(<RequestsWorkspace data={{ kind: "ok", requests, projects }} />);
+  return render(<RequestsWorkspace actions={saveActions} data={{ kind: "ok", requests, projects }} />);
 }
 
 function rows() {
@@ -113,7 +113,7 @@ describe("RequestsWorkspace — boş ve hata durumları (AC-4, AC-5)", () => {
   });
 
   it("hata durumunda Talepler yüklenemedi ve Tekrar dene gösterir; tarayıcı talepleri gösterilmez", () => {
-    render(<RequestsWorkspace data={{ kind: "error" }} />);
+    render(<RequestsWorkspace actions={saveActions} data={{ kind: "error" }} />);
     expect(screen.getByRole("alert").textContent).toContain("Talepler yüklenemedi");
     expect(screen.getByRole("button", { name: "Tekrar dene" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Yeni talep" })).toBeNull();
@@ -158,7 +158,7 @@ describe("RequestsWorkspace — kayıt sonrası (AC-7, AC-8, AC-10/G6)", () => {
 
     // Sunucu eylemi refresh() çağırdı; sayfa yeni veriyle yeniden render edilir.
     const created = { ...seed.requests[0], id: "srv-1", code: "TLP-007", title: "Sunucuda yeni talep", updatedAt: "2026-12-08T10:00:00.000Z" };
-    rerender(<RequestsWorkspace data={{ kind: "ok", requests: [...seed.requests, created], projects: seed.projects }} />);
+    rerender(<RequestsWorkspace actions={saveActions} data={{ kind: "ok", requests: [...seed.requests, created], projects: seed.projects }} />);
     const first = rows()[0];
     expect(first.getAttribute("data-request-id")).toBe("srv-1");
     expect(first.className).toContain("ring-primary/30");
@@ -177,6 +177,7 @@ describe("RequestsWorkspace — kayıt sonrası (AC-7, AC-8, AC-10/G6)", () => {
     const updated = { ...target, title: "Güncellenmiş başlık", updatedAt: "2026-12-08T11:00:00.000Z" };
     rerender(
       <RequestsWorkspace
+        actions={saveActions}
         data={{ kind: "ok", requests: seed.requests.map((r) => (r.id === target.id ? updated : r)), projects: seed.projects }}
       />
     );
@@ -193,7 +194,7 @@ describe("RequestsWorkspace — kayıt sonrası (AC-7, AC-8, AC-10/G6)", () => {
     fillCreate();
     await act(async () => fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
 
-    rerender(<RequestsWorkspace data={{ kind: "error" }} />);
+    rerender(<RequestsWorkspace actions={saveActions} data={{ kind: "error" }} />);
     expect(screen.getByRole("status").textContent).toContain("TLP-007 oluşturuldu.");
     expect(screen.getByRole("alert").textContent).toContain("Talepler yüklenemedi");
     expect(screen.getByRole("button", { name: "Tekrar dene" })).toBeTruthy();

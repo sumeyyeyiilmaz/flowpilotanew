@@ -6,6 +6,7 @@ import { RequestListSkeleton } from "@/components/requests/request-skeletons";
 import { RequestsWorkspace, type RequestsData } from "@/components/requests/requests-workspace";
 import { fetchProjects } from "@/lib/api/projects";
 import { fetchRequests } from "@/lib/api/requests";
+import { createRequestAction, updateRequestAction } from "./actions";
 
 export const metadata: Metadata = { title: "Talepler" };
 
@@ -36,5 +37,5 @@ export async function RequestsSection() {
     requests.kind === "ok" && projects.kind === "ok"
       ? { kind: "ok", requests: requests.data, projects: projects.data }
       : { kind: "error" };
-  return <RequestsWorkspace data={data} />;
+  return <RequestsWorkspace data={data} actions={{ create: createRequestAction, update: updateRequestAction }} />;
 }

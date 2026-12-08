@@ -36,6 +36,20 @@ export type RequestChanges = Partial<
   Pick<RequestCreateInput, "projectId" | "type" | "title" | "description" | "priority" | "status">
 >;
 
+/**
+ * Talepler ekranının kayıt eylemlerinin sonucu ve imzası (sunucu eylemleri `src/app/talepler/actions.ts`;
+ * sayfa bunları bileşenlere prop olarak verir — bileşenler `app/`'i import etmez, review L-4).
+ */
+export type SaveRequestResult =
+  | { kind: "ok"; id: string; code: string }
+  | { kind: "invalid"; errors: Record<string, string> }
+  | { kind: "error" };
+
+export type RequestSaveActions = {
+  create: (input: RequestCreateInput) => Promise<SaveRequestResult>;
+  update: (id: string, changes: RequestChanges) => Promise<SaveRequestResult>;
+};
+
 export type RequestWriteResult =
   | { kind: "ok"; data: WorkRequest }
   | { kind: "invalid"; errors: Record<string, string> }

@@ -3,7 +3,6 @@
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { AlertCircle, FileText, Lightbulb, Wrench } from "lucide-react";
-import { createRequestAction, updateRequestAction, type SaveRequestResult } from "@/app/talepler/actions";
 import { analysisHref } from "@/lib/routes";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { RequestSaveActions, SaveRequestResult } from "@/lib/api/requests";
 import { EMPTY_CHANGE_DETAILS, EMPTY_NEW_WORK_DETAILS } from "@/lib/demo/reducer";
 import {
   PRIORITIES,
@@ -59,10 +59,12 @@ type Props = {
   defaultProjectId?: string;
   /** Sunucudaki projeler (spec 0005, AC-3). */
   projects: Project[];
+  /** Sunucu eylemleri; sayfadan prop olarak gelir (review L-4). */
+  actions: RequestSaveActions;
   onSaved: (result: RequestFormResult) => void;
 };
 
-export function RequestFormDialog({ open, onOpenChange, request, defaultProjectId, projects, onSaved }: Props) {
+export function RequestFormDialog({ open, onOpenChange, request, defaultProjectId, projects, actions, onSaved }: Props) {
   // Kayıt sürerken Esc, dışarı tıklama ve kapatma düğmesi formu kapatmaz (spec 0005, AC-10, G3).
   const [saving, setSaving] = useState(false);
   return (
@@ -75,6 +77,7 @@ export function RequestFormDialog({ open, onOpenChange, request, defaultProjectI
             request={request ?? null}
             defaultProjectId={defaultProjectId}
             projects={projects}
+            actions={actions}
             saving={saving}
             onSavingChange={setSaving}
             onCancel={() => onOpenChange(false)}
@@ -90,6 +93,7 @@ function RequestForm({
   request,
   defaultProjectId,
   projects,
+  actions,
   saving,
   onSavingChange,
   onCancel,
@@ -98,6 +102,7 @@ function RequestForm({
   request: WorkRequest | null;
   defaultProjectId?: string;
   projects: Project[];
+  actions: RequestSaveActions;
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
   onCancel: () => void;
@@ -205,7 +210,7 @@ function RequestForm({
         onCancel();
         return;
       }
-      void save("edit", () => updateRequestAction(request.id, changes));
+      void save("edit", () => actions.update(request.id, changes));
       return;
     }
 
@@ -218,7 +223,7 @@ function RequestForm({
       status: values.status,
     };
     void save("create", () =>
-      createRequestAction(
+      actions.create(
         type === "new"
           ? { ...common, type: "new", details: { ...EMPTY_NEW_WORK_DETAILS } }
           : { ...common, type: "change", details: { ...EMPTY_CHANGE_DETAILS } }

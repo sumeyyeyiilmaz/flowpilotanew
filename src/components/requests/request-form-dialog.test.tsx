@@ -6,8 +6,7 @@ import { createSeedState } from "@/lib/demo/seed";
 import type { Project, WorkRequest } from "@/lib/domain/types";
 
 // Spec 0005 — talep formu sunucu eylemleriyle kaydeder (AC-3, AC-7–AC-10).
-const actions = vi.hoisted(() => ({ createRequestAction: vi.fn(), updateRequestAction: vi.fn() }));
-vi.mock("@/app/talepler/actions", () => actions);
+const actions = { createRequestAction: vi.fn(), updateRequestAction: vi.fn() };
 
 const { RequestFormDialog, SAVE_ERROR } = await import("./request-form-dialog");
 
@@ -30,7 +29,14 @@ afterEach(cleanup);
 
 function renderDialog(request: WorkRequest | null = null) {
   return render(
-    <RequestFormDialog open onOpenChange={onOpenChange} request={request} projects={projects} onSaved={onSaved} />
+    <RequestFormDialog
+      open
+      onOpenChange={onOpenChange}
+      request={request}
+      projects={projects}
+      actions={{ create: actions.createRequestAction, update: actions.updateRequestAction }}
+      onSaved={onSaved}
+    />
   );
 }
 

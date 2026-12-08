@@ -17,6 +17,7 @@ import {
   type WorkRequest,
 } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
+import type { RequestSaveActions } from "@/lib/api/requests";
 import { RequestFormDialog, type RequestFormResult } from "./request-form-dialog";
 import { RequestList } from "./request-list";
 
@@ -36,7 +37,7 @@ const NO_PROJECTS: Project[] = [];
  * analizlerden, talep kimliğiyle eşleşerek hesaplanmaya devam eder (clarify 6, AC-11).
  * Hata durumunda başlık ve bildirim yerinde kalır, liste yerine hata gösterilir (G6).
  */
-export function RequestsWorkspace({ data }: { data: RequestsData }) {
+export function RequestsWorkspace({ data, actions }: { data: RequestsData; actions: RequestSaveActions }) {
   const state = useDemoState();
   const requests = data.kind === "ok" ? data.requests : NO_REQUESTS;
   const projects = data.kind === "ok" ? data.projects : NO_PROJECTS;
@@ -244,6 +245,7 @@ export function RequestsWorkspace({ data }: { data: RequestsData }) {
         request={editing}
         defaultProjectId={projectFilter || undefined}
         projects={projects}
+        actions={actions}
         onSaved={handleSaved}
       />
     </>

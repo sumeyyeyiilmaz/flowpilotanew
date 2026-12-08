@@ -7,17 +7,15 @@ import {
   type RequestChanges,
   type RequestCreateInput,
   type RequestWriteResult,
+  type SaveRequestResult,
 } from "@/lib/api/requests";
 
 /**
  * Talepler ekranının sunucu eylemleri (spec 0005, plan R1): tarayıcı API'ye doğrudan gitmez,
  * kayıt bu eylemler üzerinden sunucuda yapılır. Başarıda ekran sunucudan yenilenir (R2).
- * Exception fırlatmaz; sonuç serileştirilebilir bir nesnedir.
+ * Exception fırlatmaz; sonuç serileştirilebilir bir nesnedir. Sayfa bunları `RequestsWorkspace`'e
+ * prop olarak verir (review L-4).
  */
-export type SaveRequestResult =
-  | { kind: "ok"; id: string; code: string }
-  | { kind: "invalid"; errors: Record<string, string> }
-  | { kind: "error" };
 
 function settle(result: RequestWriteResult): SaveRequestResult {
   if (result.kind !== "ok") return result;
