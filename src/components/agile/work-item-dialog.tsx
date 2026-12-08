@@ -75,7 +75,9 @@ function WorkItemForm({ projectId, item, requests: serverRequests, onCancel, onS
   const requirements = useMemo(() => {
     const all = getProjectRequirements(state, knownRequests, projectId);
     const options = requestId ? all.filter((r) => r.requestId === requestId) : all;
-    // İşe zaten bağlı olup seçeneklerde bulunmayan gereksinimler de görünür (korunurlar).
+    // İşe zaten bağlı olup seçeneklerde bulunmayan gereksinimler, talep değişmediyse görünür (korunurlar);
+    // talep değişince reducer onları yeniden denetler, bu yüzden seçenek olarak sunulmazlar (review L-1).
+    if (requestId !== (item?.requestId ?? "")) return options;
     const kept = state.requirements.filter((r) => item?.requirementIds.includes(r.id) && !options.some((o) => o.id === r.id));
     return [...kept, ...options];
   }, [state, knownRequests, projectId, requestId, item]);
