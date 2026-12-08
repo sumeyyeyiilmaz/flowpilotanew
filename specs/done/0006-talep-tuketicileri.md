@@ -1,6 +1,6 @@
 # Spec 0006 — Talebe bakan ekranların sunucudan okuması
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0006-plan.md`
 - Self-critique: done
@@ -92,59 +92,59 @@ sekmeler arası eşitleme, görsel yeniden tasarım.
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Projeler listesinde her kartın talep, Yeni İş ve Değişiklik sayıları sunucudaki o
+- [x] AC-1 — Projeler listesinde her kartın talep, Yeni İş ve Değişiklik sayıları sunucudaki o
   projeye ait taleplerin sayılarıdır; sunucuda yeni oluşturulan bir talep sayfa yeniden açılınca
   sayıya eklenir, yalnızca tarayıcı verisinde bulunan bir talep sayılmaz.
-- [ ] AC-2 — Analiz, gereksinim ve açık hata sayıları (liste ve detay) tarayıcıdaki kayıtlardan,
+- [x] AC-2 — Analiz, gereksinim ve açık hata sayıları (liste ve detay) tarayıcıdaki kayıtlardan,
   yalnızca sunucuda bulunan talepler üzerinden hesaplanır; aynı tarayıcı verisiyle seed projelerinin
   sayıları bu değişiklikten önceki değerlerle aynıdır; sunucuda bulunmayan bir talebe bağlı analiz
   sayılmaz.
-- [ ] AC-3 — Proje detayındaki talep listesi sunucudaki o projenin taleplerini bugünkü sırayla
+- [x] AC-3 — Proje detayındaki talep listesi sunucudaki o projenin taleplerini bugünkü sırayla
   gösterir; talebi olmayan projede bugünkü boş mesaj görünür.
-- [ ] AC-4 — Projeler listesi veya proje detayı açılırken talepler sunucudan okunamazsa (erişilemez,
+- [x] AC-4 — Projeler listesi veya proje detayı açılırken talepler sunucudan okunamazsa (erişilemez,
   2xx dışı, bozuk yanıt, 10 sn zaman aşımı) bugünkü "Projeler yüklenemedi" / "Proje yüklenemedi"
   hata durumu ve "Tekrar dene" gösterilir; tarayıcıdaki talepler gösterilmez.
-- [ ] AC-5 — Analiz ekranı bağlantıdaki talebi sunucudan okur; kod, başlık, proje adı, tür ve durum
+- [x] AC-5 — Analiz ekranı bağlantıdaki talebi sunucudan okur; kod, başlık, proje adı, tür ve durum
   sunucudaki değerlerdir; veritabanında başlık değiştirilip ekran yeniden açılınca yeni başlık
   görünür. Seed taleplerinde analiz listesi, seçim ve gereksinimler bugünkü gibidir. Yanıt
   gelene kadar `aria-busy` ve etiketli iskelet görünür.
-- [ ] AC-6 — Sunucuda oluşturulmuş (tarayıcı verisinde olmayan) bir talep Analiz ekranında açılır;
+- [x] AC-6 — Sunucuda oluşturulmuş (tarayıcı verisinde olmayan) bir talep Analiz ekranında açılır;
   "Yeni analiz" bu talebin türüne göre önerilen bölümlerle analiz oluşturur, analiz listede görünür
   ve sayfa yeniden açıldığında kalır; bu talebin Talepler ekranındaki analiz sayısı 1 olur.
-- [ ] AC-7 — Bağlantıdaki talep sunucuda yoksa (veya bağlantıda talep yoksa) "Talep bulunamadı",
+- [x] AC-7 — Bağlantıdaki talep sunucuda yoksa (veya bağlantıda talep yoksa) "Talep bulunamadı",
   "Bağlantıdaki talep sunucuda yok. Silinmiş ya da bağlantı hatalı olabilir." ve "Taleplere dön"
   gösterilir; o talebe bağlı tarayıcı kayıtları silinmez.
-- [ ] AC-8 — Analiz ekranı talebi okurken sunucuya ulaşılamazsa, sunucu 2xx/404 dışı bir yanıt
+- [x] AC-8 — Analiz ekranı talebi okurken sunucuya ulaşılamazsa, sunucu 2xx/404 dışı bir yanıt
   veya bozuk yanıt verirse ya da 10 sn içinde yanıt vermezse "Talep yüklenemedi" (alert) ve
   "Tekrar dene" gösterilir; sunucu yeniden erişilebilir olduğunda "Tekrar dene" ekranı yükler.
-- [ ] AC-9 — İş formunda Talep seçenekleri seçili projenin sunucudaki talepleridir (sunucuda
+- [x] AC-9 — İş formunda Talep seçenekleri seçili projenin sunucudaki talepleridir (sunucuda
   oluşturulmuş talep dahil, başka projenin talebi hariç); gereksinim ve hata seçenekleri bu
   taleplere göre süzülür; sunucuda oluşturulmuş bir talebe bağlı iş öğesi kaydedilir ve Pano'da
   görünür. Başka projenin talebine, analizine veya gereksinimine bağlama BR-2 ile reddedilir.
   Sunucuda bulunmayan bir talebe bağlı mevcut iş öğesi düzenlenirken bu bağlantı formda "Talep
   bulunamadı" olarak görünür, değiştirilmezse korunur ve kayıt reddedilmez; sunucuda bulunmayan bir
   talep yeni bağlantı olarak seçilemez (G1).
-- [ ] AC-10 — Sprint planlama veya Pano açılırken talepler okunamazsa ekran çalışır, iş öğeleri
+- [x] AC-10 — Sprint planlama veya Pano açılırken talepler okunamazsa ekran çalışır, iş öğeleri
   görünür ve bağlantısız iş öğesi oluşturulup düzenlenebilir; iş formunda Talep, Analiz, Gereksinim
   ve Hata alanları devre dışıdır ve `aria-describedby` ile bağlı "Talepler yüklenemedi" açıklaması
   görünür; bu durumda hiçbir yeni talep bağlantısı kaydedilmez. Bağlantıları olan bir iş öğesi bu
   durumda düzenlenip kaydedilirse mevcut bağlantıları değişmeden korunur (G2).
-- [ ] AC-11 — Talepler ekranı (spec 0005 AC'leri) ve talebe bakmayan ekranlar mevcut testleriyle
+- [x] AC-11 — Talepler ekranı (spec 0005 AC'leri) ve talebe bakmayan ekranlar mevcut testleriyle
   yeşil kalır; ekranlar arasında gezinmek tarayıcı verisini değiştirmez (iş öğesi/analiz kaydı
   dışında). B-13: geçerli gövdeli 5xx yanıtın hata sayıldığı testle korunur.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (self-critique G1–G5, onaydan önce) |
+| Fix rounds | 2 |
+| Review findings: real / noise / deferred | review 4 / 2 / 0 (M-1, L-1, L-2, L-3 / I-1, I-2); VERIFY 0 / 3 / 1 (F-4 → B-14) |
+| Regressions introduced | 1 (L-3, fix-1'in getirdiği; review 2. turda yakalandı, fix-2'de düzeldi) |
+| Bugs escaped to production | 0 (merge öncesi) |
