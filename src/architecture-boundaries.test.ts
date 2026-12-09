@@ -59,3 +59,73 @@ describe("kural 4 — localStorage yalnızca storage.ts içinde (CB-4)", () => {
     await expectAllowed(file, `${code}\nexport {};\n`);
   });
 });
+
+describe("kural 1 — lib, components ve app'i import etmez (CB-1)", () => {
+  const forbidden = [
+    'import { a } from "@/components/common/x";',
+    'import { a } from "@/app/talepler/actions";',
+    'import { a } from "../../components/requests/request-list";',
+    'import { a } from "../../app/layout";',
+    'import type { A } from "@/components/ui/button";',
+    'export { a } from "@/app/layout";',
+  ];
+  it.each([`src/lib/demo/${SAMPLE}.ts`, `src/lib/api/${SAMPLE}.ts`, `src/lib/${SAMPLE}.ts`, `src/lib/demo/${SAMPLE}.test.ts`].flatMap((file) =>
+    forbidden.map((code) => [file, code])
+  ))("%s: %s → hata", async (file, code) => {
+    await expectForbidden(file, `${code}\nexport const b = 1;\n`, 1);
+  });
+
+  it("lib/domain'de de hata verir (kural 2 kapsar)", async () => {
+    await expectForbidden(`src/lib/domain/${SAMPLE}.ts`, 'import { a } from "@/components/common/x";\nexport const b = a;\n', 2);
+  });
+
+  it.each([
+    'import { a } from "@/lib/domain/types";',
+    'import { a } from "../domain/types";',
+    'import { a } from "./seed";',
+    'import { useState } from "react";',
+    'import { a } from "@/lib/utils";',
+  ])(`src/lib/demo/${SAMPLE}.ts: %s → izinli`, async (code) => {
+    await expectAllowed(`src/lib/demo/${SAMPLE}.ts`, `${code}\nexport const b = 1;\n`);
+  });
+});
+
+describe("kural 2 — domain yalnızca kendi içinden import eder, tarayıcı API'si yok (CB-2)", () => {
+  const file = `src/lib/domain/${SAMPLE}.ts`;
+
+  it.each([
+    'import { useState } from "react";',
+    'import { a } from "@/lib/demo/seed";',
+    'import { a } from "../demo/seed";',
+    'import { a } from "@/lib/utils";',
+    'import type { A } from "@/lib/api/projects";',
+    'export * from "zod";',
+    'import { a } from "@/lib/domain-disi/x";',
+  ])(`${file}: %s → hata`, async (code) => {
+    await expectForbidden(file, `${code}\nexport const b = 1;\n`, 2);
+  });
+
+  it.each([
+    'window.alert("a");',
+    "document.title;",
+    'localStorage.getItem("a");',
+    "sessionStorage.clear();",
+    "navigator.language;",
+    "globalThis.sessionStorage.clear();",
+    "window.document.title;",
+  ])(`${file}: %s → hata`, async (code) => {
+    await expectForbidden(file, `${code}\nexport {};\n`, 2);
+  });
+
+  it(`${SAMPLE}.test.ts: domain testinde de tarayıcı API'si yasak (muafiyet yalnızca kural 4)`, async () => {
+    await expectForbidden(`src/lib/domain/${SAMPLE}.test.ts`, "document.title;\nexport {};\n", 2);
+  });
+
+  it.each([
+    'import { a } from "./types";',
+    'import type { A } from "@/lib/domain/types";',
+    "export const now = () => new Date().toISOString();",
+  ])(`${file}: %s → izinli`, async (code) => {
+    await expectAllowed(file, `${code}\nexport const b = 1;\n`);
+  });
+});

@@ -10,6 +10,10 @@ const TEST_FILES = ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test/**"];
 const rule = (n, text) => `Mimari kural ${n} (docs/architecture.md): ${text}`;
 
 const LOCAL_STORAGE = rule(4, "localStorage erişimi yalnızca src/lib/demo/storage.ts içindedir.");
+const DOMAIN_GLOBAL = rule(2, "src/lib/domain tarayıcı API'si kullanmaz.");
+
+// `import`, `import type` ve `export … from` için (allowTypeImports kapalı); hem `@/` hem göreli yol.
+const restrictImports = (...patterns) => ["error", { patterns }];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -32,6 +36,36 @@ const eslintConfig = defineConfig([
         "error",
         { object: "window", property: "localStorage", message: LOCAL_STORAGE },
         { object: "globalThis", property: "localStorage", message: LOCAL_STORAGE },
+      ],
+    },
+  },
+  {
+    // Kural 1 — lib, components ve app'i import etmez.
+    files: ["src/lib/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictImports({
+        regex: "^(@/|(\\.\\./)+)(components|app)(/|$)",
+        message: rule(1, "src/lib, src/components veya src/app import etmez."),
+      }),
+    },
+  },
+  {
+    // Kural 2 — domain yalnızca kendi içinden import eder (kural 1'i de kapsar); tarayıcı API'si yok.
+    files: ["src/lib/domain/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictImports({
+        regex: "^(?!\\./|@/lib/domain/)",
+        message: rule(2, "src/lib/domain yalnızca kendi içinden import eder (proje modülü veya paket yok)."),
+      }),
+      "no-restricted-globals": [
+        "error",
+        ...["window", "document", "localStorage", "sessionStorage", "navigator"].map((name) => ({ name, message: DOMAIN_GLOBAL })),
+      ],
+      "no-restricted-properties": [
+        "error",
+        ...["window", "globalThis"].flatMap((object) =>
+          ["localStorage", "sessionStorage", "document", "navigator"].map((property) => ({ object, property, message: DOMAIN_GLOBAL }))
+        ),
       ],
     },
   },
