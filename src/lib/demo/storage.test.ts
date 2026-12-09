@@ -160,6 +160,18 @@ describe("readDemoStorage — v2 → v3 geçişi ve geçiş öncesi yedek (AC-1,
     expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe(raw);
   });
 
+  it("sınır doluyken aynı v2 içeriğin geçiş öncesi yedeği zaten varsa geçiş sürer, yedek alınmaz (exists, review L-1)", () => {
+    fillBackups(MAX_BACKUPS - 1);
+    const raw = seedV2Raw();
+    window.localStorage.setItem(`${DEMO_BACKUP_PREFIX}.2026-12-09T08:00:00.000Z-gecis-oncesi-v2`, raw);
+    const before = backupEntries();
+    expect(before).toHaveLength(MAX_BACKUPS);
+    window.localStorage.setItem(DEMO_STORAGE_KEY, raw);
+    expect(readDemoStorage()).toMatchObject({ kind: "ok", migratedFrom: 2 });
+    expect(backupEntries()).toEqual(before);
+    expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe(raw);
+  });
+
   it("geçiş öncesi yedek yazılamazsa v2 geçirilmez (failed, AC-3)", () => {
     const raw = seedV2Raw();
     window.localStorage.setItem(DEMO_STORAGE_KEY, raw);
@@ -199,6 +211,18 @@ describe("readDemoStorage — v1 geçişi ve geçiş öncesi yedek (AC-4)", () =
     const result = readDemoStorage();
     expect(result).toMatchObject({ kind: "invalid", raw, backup: "limit" });
     if (result.kind === "invalid") expect(result.problem).toMatch(/eski şemada \(v1\).*yedek alınamadı; geçiş yapılmadı/);
+    expect(backupEntries()).toEqual(before);
+    expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe(raw);
+  });
+
+  it("sınır doluyken aynı v1 içeriğin geçiş öncesi yedeği zaten varsa geçiş sürer, yedek alınmaz (exists, review L-1)", () => {
+    fillBackups(MAX_BACKUPS - 1);
+    const raw = seedV1Raw();
+    window.localStorage.setItem(`${DEMO_BACKUP_PREFIX}.2026-05-01T10:00:00.000Z-gecis-oncesi-v1`, raw);
+    const before = backupEntries();
+    expect(before).toHaveLength(MAX_BACKUPS);
+    window.localStorage.setItem(DEMO_STORAGE_KEY, raw);
+    expect(readDemoStorage()).toMatchObject({ kind: "ok", migratedFrom: 1 });
     expect(backupEntries()).toEqual(before);
     expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe(raw);
   });
