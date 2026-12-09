@@ -62,6 +62,16 @@ describe("readDemoStorage — temel durumlar", () => {
     expect(backupEntries()).toEqual([]);
   });
 
+  it("güncel veride kalmış talep alanı okunurken depoya hiç yazılmaz (spec 0008 PB-1)", () => {
+    const raw = JSON.stringify({ ...createSeedState(), requests: seedRequests });
+    window.localStorage.setItem(DEMO_STORAGE_KEY, raw);
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    expect(readDemoStorage()).toMatchObject({ kind: "ok", migratedFrom: null });
+    expect(readDemoStorage()).toMatchObject({ kind: "ok", migratedFrom: null });
+    expect(setItem).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe(raw);
+  });
+
   it("bozuk JSON: ana veri olduğu gibi kalır, ham metin yedeklenir", () => {
     window.localStorage.setItem(DEMO_STORAGE_KEY, "{bozuk");
     expect(readDemoStorage()).toEqual({ kind: "invalid", raw: "{bozuk", problem: "Veri geçerli JSON değil.", backup: "created" });

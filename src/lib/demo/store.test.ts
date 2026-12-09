@@ -46,6 +46,22 @@ describe("store — geçişten sonra yazma zamanı (AC-2, G1)", () => {
   });
 });
 
+describe("store — yükleme depoya yazmaz (spec 0008 PB-1)", () => {
+  it("güncel veride kalmış talep alanı, kullanıcı değişikliğine kadar depoda karakteri karakterine aynı kalır", async () => {
+    const raw = JSON.stringify({ ...createSeedState(), requests: seedRequests });
+    window.localStorage.setItem(DEMO_STORAGE_KEY, raw);
+    const actions = await freshStore();
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+
+    actions.retryLoad();
+    actions.retryLoad();
+    expect(actions.getCurrentRawData()).toBe(raw);
+    expect(setItem).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe(raw);
+    setItem.mockRestore();
+  });
+});
+
 describe("store — sıfırlama ve talep eylemleri (AC-8, AC-9)", () => {
   it("'Demo verisini sıfırla' talepsiz başlangıç verisi verir; sonraki yazım talepsizdir", async () => {
     expect(createSeedState()).not.toHaveProperty("requests");
