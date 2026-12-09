@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
@@ -157,5 +158,76 @@ describe("kural 3 — ui yalnızca components/ui ve lib/utils import eder (CB-3)
     'import * as React from "react";',
   ])(`${file}: %s → izinli`, async (code) => {
     await expectAllowed(file, `${code}\nexport const b = 1;\n`);
+  });
+});
+
+// Denetim testindeki liste, eslint.config.mjs'deki FEATURES ile aynı tutulur: biri eksik kalırsa
+// çift tablosu ya da klasör sınıflandırması kırmızıdır.
+const FEATURES = ["agile", "analysis", "projects", "requests", "dashboard"];
+const SHARED = ["common", "layout", "ui"];
+
+describe("kural 6 — özellik modülleri arası import yok (CB-5)", () => {
+  const pairs = FEATURES.flatMap((from) => FEATURES.filter((to) => to !== from).map((to) => [from, to]));
+
+  it.each(pairs)("%s → %s (@/ yolu) → hata", async (from, to) => {
+    await expectForbidden(`src/components/${from}/${SAMPLE}.tsx`, `import { a } from "@/components/${to}/x";\nexport const b = a;\n`, 6);
+  });
+
+  it.each(pairs)("%s → %s (göreli yol) → hata", async (from, to) => {
+    await expectForbidden(`src/components/${from}/${SAMPLE}.tsx`, `import { a } from "../${to}/x";\nexport const b = a;\n`, 6);
+  });
+
+  it.each([
+    'import type { A } from "@/components/requests/x";',
+    'export { a } from "@/components/requests/x";',
+    'import { RequestList } from "@/components/requests/request-list";',
+  ])(`projects/${SAMPLE}.tsx: %s → hata (istisna başka dosyaya geçmez)`, async (code) => {
+    await expectForbidden(`src/components/projects/${SAMPLE}.tsx`, `${code}\nexport const b = 1;\n`, 6);
+  });
+
+  describe("B-2 istisnası — yalnızca project-detail.tsx → requests/request-list", () => {
+    const file = "src/components/projects/project-detail.tsx";
+
+    it.each(['import { RequestList } from "@/components/requests/request-list";', 'import { RequestList } from "../requests/request-list";'])(
+      "%s → izinli",
+      async (code) => {
+        await expectAllowed(file, `${code}\nexport const b = RequestList;\n`);
+      }
+    );
+
+    it.each([
+      'import { a } from "@/components/requests/request-form-dialog";',
+      'import { a } from "@/components/requests";',
+      'import { a } from "@/components/requests/request-list/x";',
+      'import { a } from "@/components/requests/request-list-v2";',
+      'import { a } from "../requests/requests-workspace";',
+      'import { a } from "@/components/agile/x";',
+      'import { a } from "@/components/analysis/x";',
+      'import { a } from "@/components/dashboard/x";',
+    ])("%s → hata", async (code) => {
+      await expectForbidden(file, `${code}\nexport const b = 1;\n`, 6);
+    });
+  });
+
+  it.each(FEATURES.flatMap((feature) =>
+    [
+      'import { a } from "@/components/common/x";',
+      'import { Button } from "@/components/ui/button";',
+      'import { a } from "@/components/layout/x";',
+      `import { a } from "@/components/${feature}/y";`,
+      'import { a } from "./y";',
+      'import { a } from "@/lib/demo/store";',
+      'import { a } from "../common/x";',
+    ].map((code) => [feature, code])
+  ))("%s: %s → izinli", async (feature, code) => {
+    await expectAllowed(`src/components/${feature}/${SAMPLE}.tsx`, `${code}\nexport const b = 1;\n`);
+  });
+
+  it("src/components altındaki her klasör sınıflandırılmıştır (özellik ya da paylaşılan)", () => {
+    const dirs = readdirSync(path.join(ROOT, "src/components"), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+    expect(dirs).toEqual([...FEATURES, ...SHARED].sort());
   });
 });

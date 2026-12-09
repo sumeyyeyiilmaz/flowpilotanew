@@ -6,6 +6,8 @@ import nextTs from "eslint-config-next/typescript";
 // uygulanır. Flat config'te aynı kural adını taşıyan sonraki blok öncekini ezer: her blok kendi
 // kapsamındaki yasakların hepsini taşır, bloklar genelden özele sıralıdır. Denetim testi:
 // src/architecture-boundaries.test.ts.
+// Yeni bir özellik klasörü buraya ve denetim testindeki listeye eklenir (test klasörleri sınıflandırır).
+const FEATURES = ["agile", "analysis", "projects", "requests", "dashboard"];
 const TEST_FILES = ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test/**"];
 const rule = (n, text) => `Mimari kural ${n} (docs/architecture.md): ${text}`;
 
@@ -14,6 +16,18 @@ const DOMAIN_GLOBAL = rule(2, "src/lib/domain tarayıcı API'si kullanmaz.");
 
 // `import`, `import type` ve `export … from` için (allowTypeImports kapalı); hem `@/` hem göreli yol.
 const restrictImports = (...patterns) => ["error", { patterns }];
+
+const CROSS_FEATURE = rule(6, "bir özellik modülü başka bir özellik modülünü import etmez; paylaşılan parça components/common'a taşınır.");
+const featureImport = (modules, rest = "(/|$)") => ({
+  regex: `^(@/components/|(\\.\\./)+)(${modules.join("|")})${rest}`,
+  message: CROSS_FEATURE,
+});
+const featureBlock = (feature) => ({
+  files: [`src/components/${feature}/**/*.{ts,tsx}`],
+  rules: { "no-restricted-imports": restrictImports(featureImport(FEATURES.filter((f) => f !== feature))) },
+});
+// Bilinen istisna (B-2): yalnızca bu dosyanın requests/request-list importu izinli; backlog B-2 kapanınca silinir.
+const B2_FILE = "src/components/projects/project-detail.tsx";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -82,6 +96,17 @@ const eslintConfig = defineConfig([
           regex: "^\\.\\./(?!\\.\\./lib/utils$)",
           message: rule(3, "src/components/ui yalnızca components/ui ve lib/utils import eder."),
         }
+      ),
+    },
+  },
+  // Kural 6 — özellik modülleri arası import yok.
+  ...FEATURES.map(featureBlock),
+  {
+    files: [B2_FILE],
+    rules: {
+      "no-restricted-imports": restrictImports(
+        featureImport(FEATURES.filter((f) => f !== "projects" && f !== "requests")),
+        featureImport(["requests"], "(?!/request-list$)(/|$)")
       ),
     },
   },
