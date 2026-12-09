@@ -80,6 +80,27 @@ export function findLossProblem(before: object, after: object, keys: readonly st
 }
 
 /**
+ * Doğrulanmış v1'i v2'ye geçirir; kayıpsızlığı ve sonucu doğrular. `migrate` yalnızca testlerde
+ * değiştirilir (denetimlerin hatalı bir geçişi yakaladığını kanıtlamak için; spec 0008 PB-3).
+ */
+export function stepV1ToV2(
+  v1: DemoStateV1,
+  migrate: (v1: DemoStateV1) => DemoStateV2 = migrateV1ToV2
+): { ok: true; state: DemoStateV2 } | { ok: false; problem: string } {
+  let v2: DemoStateV2;
+  try {
+    v2 = migrate(v1);
+  } catch {
+    return { ok: false, problem: "Şema v1 → v2 geçişi sırasında beklenmeyen hata oluştu." };
+  }
+  const loss = findLossProblem(v1, v2, V1_KEYS);
+  if (loss) return { ok: false, problem: loss };
+  const v2Problem = findDemoStateV2Problem(v2);
+  if (v2Problem) return { ok: false, problem: `Şema v1 → v2 geçişi doğrulanamadı: ${v2Problem}` };
+  return { ok: true, state: v2 };
+}
+
+/**
  * Doğrulanmış v2'yi v3'e geçirir; kayıpsızlığı ve sonucu doğrular. `migrate` yalnızca testlerde
  * değiştirilir (denetimlerin hatalı bir geçişi yakaladığını kanıtlamak için).
  */
@@ -136,18 +157,9 @@ export function migrateToCurrent(value: unknown): MigrationResult {
   if (version === 1) {
     const v1Problem = findDemoStateV1Problem(value);
     if (v1Problem) return { ok: false, problem: `Şema v1 verisi okunamadı: ${v1Problem}` };
-    const v1 = value as DemoStateV1;
-    let v2: DemoStateV2;
-    try {
-      v2 = migrateV1ToV2(v1);
-    } catch {
-      return { ok: false, problem: "Şema v1 → v2 geçişi sırasında beklenmeyen hata oluştu." };
-    }
-    const loss = findLossProblem(v1, v2, V1_KEYS);
-    if (loss) return { ok: false, problem: loss };
-    const v2Problem = findDemoStateV2Problem(v2);
-    if (v2Problem) return { ok: false, problem: `Şema v1 → v2 geçişi doğrulanamadı: ${v2Problem}` };
-    const step = stepV2ToV3(v2);
+    const toV2 = stepV1ToV2(value as DemoStateV1);
+    if (!toV2.ok) return toV2;
+    const step = stepV2ToV3(toV2.state);
     if (!step.ok) return step;
     const seeded = seedAgileIfEmpty(step.state);
     return { ok: true, state: seeded.state, migratedFrom: 1, agileSeeded: seeded.seeded };
