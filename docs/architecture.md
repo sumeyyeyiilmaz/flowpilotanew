@@ -25,8 +25,8 @@ talep listesi, Analiz çalışma alanı, Sprint planlamadaki iş formu) spec 000
 okur; analiz, gereksinim, hata ve iş öğeleri tarayıcıda kalır ve sunucudaki taleplere talep kimliğiyle
 bağlanır (BR-2 sunucudaki talebin projesiyle denetlenir). Spec 0007 ile tarayıcıdaki talep kopyası ve
 talep eylemleri kaldırıldı: tarayıcı verisi (şema v3) talep içermez; v1/v2 veri geçiş öncesi yedekle
-talepsiz v3'e taşınır. Talepler modülünün geçişi böylece tamamlandı. Geçiş
-süresince iş kurallarının iki kopyası vardır; sunucudaki yetkili kaynaktır.
+talepsiz v3'e taşınır. Talepler modülünün geçişi böylece tamamlandı. Henüz geçmemiş
+modüllerde, geçiş süresince iş kurallarının iki kopyası vardır; sunucudaki yetkili kaynaktır.
 
 **Stack (onaylı, bootstrap 2026-11-27).**
 
