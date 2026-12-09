@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { API_TIMEOUT_MS, DEFAULT_API_URL } from "@/lib/api/http";
 import { createSeedState } from "@/lib/demo/seed";
+import { seedRequests } from "@/test/seed-requests";
 
 // Spec 0006 — Analiz sayfasının sunucu bölümü: talep ve projesi API'den; bulunamadı / hata durumları.
 vi.mock("next/navigation", () => ({
@@ -13,7 +14,7 @@ vi.mock("next/navigation", () => ({
 const { AnalysisSection } = await import("./page");
 
 const seed = createSeedState();
-const tlp001 = seed.requests.find((r) => r.id === "tlp-001")!;
+const tlp001 = seedRequests.find((r) => r.id === "tlp-001")!;
 const prj101 = seed.projects.find((p) => p.id === "prj-101")!;
 const fetchMock = vi.fn<typeof fetch>();
 

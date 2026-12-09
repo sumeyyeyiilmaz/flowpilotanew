@@ -6,6 +6,7 @@ import { DEFAULT_SECTIONS_BY_REQUEST_TYPE } from "@/lib/demo/section-presets";
 import { DEMO_STORAGE_KEY } from "@/lib/demo/storage";
 import { demoActions } from "@/lib/demo/store";
 import type { WorkRequest } from "@/lib/domain/types";
+import { seedRequests } from "@/test/seed-requests";
 
 // Spec 0006 — Analiz çalışma alanı: talep sunucudan (prop), analizler tarayıcıdan.
 const search = { params: new URLSearchParams() };
@@ -17,10 +18,10 @@ const { AnalysisWorkspace } = await import("./analysis-workspace");
 const { RequestsWorkspace } = await import("@/components/requests/requests-workspace");
 
 const seed = createSeedState();
-const tlp001 = seed.requests.find((r) => r.id === "tlp-001")!;
+const tlp001 = seedRequests.find((r) => r.id === "tlp-001")!;
 const prj101 = seed.projects.find((p) => p.id === "prj-101")!;
 const serverOnly: WorkRequest = {
-  ...seed.requests.find((r) => r.id === "tlp-002")!, // "change" türü
+  ...seedRequests.find((r) => r.id === "tlp-002")!, // "change" türü
   id: "srv-001",
   code: "TLP-007",
   title: "Sunucuda oluşturulan talep",

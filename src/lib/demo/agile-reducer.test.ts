@@ -3,6 +3,7 @@ import type { DemoState, Sprint, SprintStatus, WorkItem } from "../domain/types"
 import { agileReducer, sprintStartBlocker, toRequestProjects, workItemDeleteBlocker, type WorkItemChanges } from "./agile-reducer";
 import type { ActionMeta } from "./reducer";
 import { createSeedState } from "./seed";
+import { seedRequests } from "@/test/seed-requests";
 
 // Seed (agile-seed.ts): prj-101 → spr-001, spr-002 Tamamlandı · spr-003 Aktif · spr-004 Planlandı;
 // prj-104 → spr-005 Planlandı.
@@ -72,7 +73,7 @@ const item = (s: DemoState, id: string): WorkItem => {
 };
 
 const update = (s: DemoState, workItemId: string, changes: WorkItemChanges) =>
-  agileReducer(s, { type: "workItem/update", meta, workItemId, changes, requestProjects: toRequestProjects(s.requests) });
+  agileReducer(s, { type: "workItem/update", meta, workItemId, changes, requestProjects: toRequestProjects(seedRequests) });
 
 const remove = (s: DemoState, workItemId: string) => agileReducer(s, { type: "workItem/delete", meta, workItemId });
 
@@ -177,7 +178,7 @@ describe("BR-2 — sunucu talepleriyle bağlantı denetimi (spec 0006)", () => {
     projectId: "prj-101", type: "Story" as const, title: "Yeni iş", description: "",
     storyPoints: null, assigneeId: null,
   };
-  const seedMap = toRequestProjects(createSeedState().requests);
+  const seedMap = toRequestProjects(seedRequests);
   const createWith = (s: DemoState, links: Partial<typeof newItem> & Record<string, unknown>, requestProjects: Record<string, string> | null) =>
     agileReducer(s, { type: "workItem/create", meta, input: { ...newItem, ...links }, requestProjects });
   const updateWith = (s: DemoState, workItemId: string, changes: WorkItemChanges, requestProjects: Record<string, string> | null) =>

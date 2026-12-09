@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSeedState } from "@/lib/demo/seed";
+import { seedRequests } from "@/test/seed-requests";
 
 // Spec 0003/0006 — Projeler sayfasının sunucu bölümü: projeler ve talepler API'den, hata/boş durumları.
 vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
@@ -15,7 +16,7 @@ const fetchMock = vi.fn<typeof fetch>();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 /** /api/requests ve /api/projects isteklerini ayrı yanıtlar (her çağrıda yeni Response). */
-function route(projects: () => Response | Promise<Response>, requests: () => Response | Promise<Response> = () => json(seed.requests)) {
+function route(projects: () => Response | Promise<Response>, requests: () => Response | Promise<Response> = () => json(seedRequests)) {
   fetchMock.mockImplementation(async (input) => (String(input).includes("/api/requests") ? requests() : projects()));
 }
 
@@ -49,7 +50,7 @@ describe("Projeler sayfası", () => {
 
   it("kartlardaki talep sayıları sunucudaki taleplerdendir (spec 0006 AC-1)", async () => {
     const project = seed.projects.find((p) => p.id === "prj-115")!; // tarayıcı verisinde talebi yok
-    const serverOnly = { ...seed.requests[0], id: "srv-001", code: "TLP-007", projectId: project.id };
+    const serverOnly = { ...seedRequests[0], id: "srv-001", code: "TLP-007", projectId: project.id };
     route(() => json([project]), () => json([serverOnly]));
     render(await ProjectsSection());
 
@@ -75,7 +76,7 @@ describe("Projeler sayfası", () => {
 
   it.each([
     ["ulaşılamıyor", () => Promise.reject(new TypeError("fetch failed"))],
-    ["5xx", () => json(seed.requests, 500)],
+    ["5xx", () => json(seedRequests, 500)],
     ["bozuk yanıt", () => new Response("{bozuk", { status: 200 })],
   ])("projeler okunup talepler %s iken de hata durumu gösterilir; yarım sayı yok (spec 0006 AC-4, G4)", async (_label, requests) => {
     route(() => json(seed.projects), requests as () => Response);

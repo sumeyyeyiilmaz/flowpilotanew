@@ -31,3 +31,23 @@ describe("backend proje seed'i", () => {
     expect(backendProjects).toStrictEqual(createSeedState().projects);
   });
 });
+
+// Spec 0007, AC-8: tarayıcı başlangıç verisindeki her talep bağlantısı sunucunun başlangıç
+// taleplerinden birine (aynı projede) işaret eder. Biri değişip diğeri değişmezse kırmızı olur.
+describe("başlangıç verisinin talep bağlantıları", () => {
+  const backendRequests = JSON.parse(readFileSync(BACKEND_REQUEST_SEED, "utf8")) as { id: string; projectId: string }[];
+  const projectOf = new Map(backendRequests.map((r) => [r.id, r.projectId]));
+  const seed = createSeedState();
+
+  it("analiz ve gereksinimlerin talepleri sunucunun başlangıç taleplerindedir", () => {
+    const ids = [...seed.analyses, ...seed.requirements].map((x) => x.requestId);
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) expect(projectOf.has(id), id).toBe(true);
+  });
+
+  it("işlerin talepleri sunucunun başlangıç taleplerinde ve işle aynı projededir", () => {
+    const linked = seed.workItems.filter((w) => w.requestId);
+    expect(linked.length).toBeGreaterThan(0);
+    for (const w of linked) expect(projectOf.get(w.requestId!), w.id).toBe(w.projectId);
+  });
+});

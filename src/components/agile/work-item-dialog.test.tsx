@@ -6,10 +6,11 @@ import { DEMO_STORAGE_KEY } from "@/lib/demo/storage";
 import { demoActions } from "@/lib/demo/store";
 import type { WorkItem, WorkRequest } from "@/lib/domain/types";
 import { WorkItemDialog } from "./work-item-dialog";
+import { seedRequests } from "@/test/seed-requests";
 
 // Spec 0006 — iş formu: talep seçenekleri sunucudan (prop); talepler okunamazsa bağlantılar devre dışı.
 const seed = createSeedState();
-const req = (id: string) => seed.requests.find((r) => r.id === id)!;
+const req = (id: string) => seedRequests.find((r) => r.id === id)!;
 const serverOnly: WorkRequest = { ...req("tlp-001"), id: "srv-001", code: "TLP-007", title: "Sunucuda oluşturulan talep" };
 const onSaved = vi.fn();
 
@@ -47,7 +48,7 @@ describe("WorkItemDialog — sunucu talepleri (AC-9)", () => {
   });
 
   it("sunucuda oluşturulmuş talebe bağlı iş kaydedilir", async () => {
-    const form = renderForm([...seed.requests, serverOnly]);
+    const form = renderForm([...seedRequests, serverOnly]);
     fireEvent.change(form.getByLabelText("Başlık"), { target: { value: "Sunucu talebinin işi" } });
     fireEvent.change(form.getByLabelText("Talep"), { target: { value: "srv-001" } });
     await act(async () => fireEvent.click(form.getByRole("button", { name: "Backlog'a ekle" })));
@@ -119,7 +120,7 @@ describe("WorkItemDialog — talepler okunamazken hata bağlantılı iş (review
 
   it("talepler okunabiliyorsa ya da işin hata bağlantısı yoksa İş türü değiştirilebilir", () => {
     const withDefect = createDefectItem();
-    expect((renderForm(seed.requests, withDefect).getByLabelText("İş türü") as HTMLSelectElement).disabled).toBe(false);
+    expect((renderForm(seedRequests, withDefect).getByLabelText("İş türü") as HTMLSelectElement).disabled).toBe(false);
     cleanup();
     const plain = renderForm(null, seedItem("pbi-013")).getByLabelText("İş türü") as HTMLSelectElement;
     expect(plain.disabled).toBe(false);
@@ -130,7 +131,7 @@ describe("WorkItemDialog — talepler okunamazken hata bağlantılı iş (review
 describe("WorkItemDialog — sunucuda bulunmayan talep bağlantısı (G1)", () => {
   it("'Talep bulunamadı' olarak görünür, değiştirilmezse korunur ve kayıt reddedilmez", async () => {
     const before = seedItem("pbi-010");
-    const form = renderForm(seed.requests.filter((r) => r.id !== "tlp-001"), before);
+    const form = renderForm(seedRequests.filter((r) => r.id !== "tlp-001"), before);
     const select = form.getByLabelText("Talep") as HTMLSelectElement;
     expect(select.value).toBe("tlp-001");
     expect(select.selectedOptions[0].textContent).toBe("Talep bulunamadı");
@@ -146,7 +147,7 @@ describe("WorkItemDialog — sunucuda bulunmayan talep bağlantısı (G1)", () =
 
   it("talep değiştirilince işin eski (sunucuda talebi olmayan) gereksinimleri seçenek olarak kalmaz (review L-1)", () => {
     const before = seedItem("pbi-010"); // tlp-001 → req-001, req-002
-    const form = renderForm(seed.requests.filter((r) => r.id !== "tlp-001"), before);
+    const form = renderForm(seedRequests.filter((r) => r.id !== "tlp-001"), before);
     const codes = before.requirementIds.map((id) => seed.requirements.find((r) => r.id === id)!.code);
     const shown = () =>
       within(form.getByLabelText("Gereksinimler")).queryAllByRole("checkbox").map((c) => c.parentElement?.textContent ?? "");
@@ -161,7 +162,7 @@ describe("WorkItemDialog — sunucuda bulunmayan talep bağlantısı (G1)", () =
 
   it("talep 'Talep yok' yapılınca eski gereksinimler seçimden de çıkar; kayıt başarılı, bağlantılar boş (review L-3)", async () => {
     const before = seedItem("pbi-010"); // tlp-001 → req-001, req-002; tlp-001 sunucuda yok
-    const form = renderForm(seed.requests.filter((r) => r.id !== "tlp-001"), before);
+    const form = renderForm(seedRequests.filter((r) => r.id !== "tlp-001"), before);
     fireEvent.change(form.getByLabelText("Talep"), { target: { value: "" } });
     const shown = within(form.getByLabelText("Gereksinimler")).queryAllByRole("checkbox").map((c) => c.parentElement?.textContent ?? "");
     for (const id of before.requirementIds) {
@@ -176,7 +177,7 @@ describe("WorkItemDialog — sunucuda bulunmayan talep bağlantısı (G1)", () =
   });
 
   it("sunucuda bulunmayan talep yeni bağlantı olarak seçilemez", () => {
-    const form = renderForm(seed.requests.filter((r) => r.id !== "tlp-001"), seedItem("pbi-013")); // bağlantısız iş
+    const form = renderForm(seedRequests.filter((r) => r.id !== "tlp-001"), seedItem("pbi-013")); // bağlantısız iş
     expect(requestOptions(form).some((t) => t?.includes(req("tlp-001").code) || t === "Talep bulunamadı")).toBe(false);
   });
 });

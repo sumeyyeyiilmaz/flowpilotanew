@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { API_TIMEOUT_MS } from "@/lib/api/http";
 import { createSeedState } from "@/lib/demo/seed";
+import { seedRequests } from "@/test/seed-requests";
 
 // Spec 0005 — Talepler sayfasının sunucu bölümü: talepler ve projeler API'den, hata/boş durumları.
 vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
@@ -47,11 +48,11 @@ afterEach(() => {
 describe("Talepler sayfası", () => {
   it("API'nin döndürdüğü talepleri gösterir; tarayıcı talepleri gösterilmez, tarayıcı verisi değişmez (AC-1, AC-2)", async () => {
     const before = JSON.stringify(window.localStorage);
-    serve(async () => json([{ ...seed.requests[0], title: "Sunucudaki başlık" }]));
+    serve(async () => json([{ ...seedRequests[0], title: "Sunucudaki başlık" }]));
     render(await RequestsSection());
 
     expect(screen.getByText("Sunucudaki başlık")).toBeTruthy();
-    for (const request of seed.requests) expect(screen.queryByText(request.title)).toBeNull();
+    for (const request of seedRequests) expect(screen.queryByText(request.title)).toBeNull();
     expect(screen.getByText("1 / 1 talep gösteriliyor")).toBeTruthy();
     expect(JSON.stringify(window.localStorage)).toBe(before);
   });
@@ -78,16 +79,16 @@ describe("Talepler sayfası", () => {
     ["talepler ulaşılamıyor", () => serve(async () => Promise.reject(new TypeError("fetch failed")))],
     ["talepler 5xx", () => serve(async () => json({}, 500))],
     ["talepler bozuk", () => serve(async () => new Response("{bozuk", { status: 200 }))],
-    ["talepte tanımsız durum", () => serve(async () => json([{ ...seed.requests[0], status: "Bitti" }]))],
-    ["projeler ulaşılamıyor", () => serve(async () => json(seed.requests), async () => Promise.reject(new TypeError("x")))],
-    ["projeler 5xx", () => serve(async () => json(seed.requests), async () => json({}, 503))],
+    ["talepte tanımsız durum", () => serve(async () => json([{ ...seedRequests[0], status: "Bitti" }]))],
+    ["projeler ulaşılamıyor", () => serve(async () => json(seedRequests), async () => Promise.reject(new TypeError("x")))],
+    ["projeler 5xx", () => serve(async () => json(seedRequests), async () => json({}, 503))],
   ])("%s → hata durumu ve Tekrar dene; tarayıcı talepleri gösterilmez (AC-5)", async (_label, arrange) => {
     arrange();
     render(await RequestsSection());
 
     expect(screen.getByRole("alert").textContent).toContain("Talepler yüklenemedi");
     expect(screen.getByRole("button", { name: "Tekrar dene" })).toBeTruthy();
-    for (const request of seed.requests) expect(screen.queryByText(request.title)).toBeNull();
+    for (const request of seedRequests) expect(screen.queryByText(request.title)).toBeNull();
   });
 
   it("API 10 saniyede yanıt vermezse hata durumunu gösterir (AC-5)", async () => {

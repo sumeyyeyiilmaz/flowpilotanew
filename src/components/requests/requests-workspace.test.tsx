@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSeedState } from "@/lib/demo/seed";
 import type { Project, WorkRequest } from "@/lib/domain/types";
 import { formatShortDate } from "@/lib/format";
+import { seedRequests } from "@/test/seed-requests";
 
 // Spec 0005 — Talepler ekranı: talepler ve projeler prop'tan (sunucu), analizler tarayıcıdan.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -28,9 +29,9 @@ function rows() {
 
 describe("RequestsWorkspace — liste (AC-1)", () => {
   it("sunucu taleplerini güncellenme zamanına göre en yeni önce, sunucu değerleriyle gösterir", () => {
-    const older = { ...seed.requests[0], title: "Sunucudaki eski talep", updatedAt: "2026-01-01T00:00:00.000Z" };
+    const older = { ...seedRequests[0], title: "Sunucudaki eski talep", updatedAt: "2026-01-01T00:00:00.000Z" };
     const newer = {
-      ...seed.requests[1],
+      ...seedRequests[1],
       title: "Sunucudaki yeni talep",
       status: "Testte" as const,
       priority: "Kritik" as const,
@@ -50,15 +51,15 @@ describe("RequestsWorkspace — liste (AC-1)", () => {
   });
 
   it("yalnızca tarayıcı verisindeki talepleri göstermez (AC-2)", () => {
-    renderOk([seed.requests[0]]);
+    renderOk([seedRequests[0]]);
     expect(rows()).toHaveLength(1);
-    for (const request of seed.requests.slice(1)) expect(screen.queryByText(request.title)).toBeNull();
+    for (const request of seedRequests.slice(1)) expect(screen.queryByText(request.title)).toBeNull();
   });
 });
 
 describe("RequestsWorkspace — filtreler ve arama (AC-3)", () => {
   it("tür sekmeleri sayıları sunucu verisinden verir ve filtreler", () => {
-    const requests = seed.requests;
+    const requests = seedRequests;
     renderOk(requests);
     const group = within(screen.getByRole("group", { name: "Talep türü filtresi" }));
     const newCount = requests.filter((r) => r.type === "new").length;
@@ -73,8 +74,8 @@ describe("RequestsWorkspace — filtreler ve arama (AC-3)", () => {
   });
 
   it("proje filtresi sunucu projelerini listeler; yalnızca sunucudaki proje de seçilebilir", () => {
-    const onServerProject = { ...seed.requests[0], id: "srv-1", code: "TLP-050", projectId: serverProject.id };
-    renderOk([seed.requests[1], onServerProject], [seed.projects[0], serverProject]);
+    const onServerProject = { ...seedRequests[0], id: "srv-1", code: "TLP-050", projectId: serverProject.id };
+    renderOk([seedRequests[1], onServerProject], [seed.projects[0], serverProject]);
     const select = screen.getByRole("combobox", { name: "Proje filtresi" }) as HTMLSelectElement;
 
     expect(Array.from(select.options).map((o) => o.textContent)).toEqual([
@@ -87,7 +88,7 @@ describe("RequestsWorkspace — filtreler ve arama (AC-3)", () => {
   });
 
   it("durum filtresi ve arama sunucu verisi üzerinde çalışır", () => {
-    const requests = seed.requests;
+    const requests = seedRequests;
     renderOk(requests);
     const target = requests[2];
 
@@ -117,16 +118,16 @@ describe("RequestsWorkspace — boş ve hata durumları (AC-4, AC-5)", () => {
     expect(screen.getByRole("alert").textContent).toContain("Talepler yüklenemedi");
     expect(screen.getByRole("button", { name: "Tekrar dene" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Yeni talep" })).toBeNull();
-    for (const request of seed.requests) expect(screen.queryByText(request.title)).toBeNull();
+    for (const request of seedRequests) expect(screen.queryByText(request.title)).toBeNull();
   });
 });
 
 describe("RequestsWorkspace — analiz sayıları (AC-11)", () => {
   it("seed taleplerinin analiz sayıları tarayıcı analizlerinden; sunucuda yeni talep 0", () => {
-    const fresh = { ...seed.requests[0], id: "srv-yeni", code: "TLP-007", title: "Sunucuda yeni talep" };
-    renderOk([...seed.requests, fresh]);
+    const fresh = { ...seedRequests[0], id: "srv-yeni", code: "TLP-007", title: "Sunucuda yeni talep" };
+    renderOk([...seedRequests, fresh]);
 
-    for (const request of seed.requests) {
+    for (const request of seedRequests) {
       const expected = seed.analyses.filter((a) => a.requestId === request.id).length;
       const link = screen.getByRole("link", { name: `${request.code} analizleri (${expected})` });
       expect(link.getAttribute("href")).toContain(request.id);
@@ -146,7 +147,7 @@ describe("RequestsWorkspace — kayıt sonrası (AC-7, AC-8, AC-10/G6)", () => {
 
   it("oluşturma: form kapanır, sunucunun koduyla bildirim, filtreler temizlenir; yenilenen listede satır vurgulanır", async () => {
     actions.createRequestAction.mockResolvedValue({ kind: "ok", id: "srv-1", code: "TLP-007" });
-    const { rerender } = renderOk(seed.requests);
+    const { rerender } = renderOk(seedRequests);
     fireEvent.change(screen.getByRole("searchbox", { name: "Taleplerde ara" }), { target: { value: "xyz" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Yeni talep" })[0]);
     fillCreate();
@@ -157,8 +158,8 @@ describe("RequestsWorkspace — kayıt sonrası (AC-7, AC-8, AC-10/G6)", () => {
     expect((screen.getByRole("searchbox", { name: "Taleplerde ara" }) as HTMLInputElement).value).toBe("");
 
     // Sunucu eylemi refresh() çağırdı; sayfa yeni veriyle yeniden render edilir.
-    const created = { ...seed.requests[0], id: "srv-1", code: "TLP-007", title: "Sunucuda yeni talep", updatedAt: "2026-12-08T10:00:00.000Z" };
-    rerender(<RequestsWorkspace actions={saveActions} data={{ kind: "ok", requests: [...seed.requests, created], projects: seed.projects }} />);
+    const created = { ...seedRequests[0], id: "srv-1", code: "TLP-007", title: "Sunucuda yeni talep", updatedAt: "2026-12-08T10:00:00.000Z" };
+    rerender(<RequestsWorkspace actions={saveActions} data={{ kind: "ok", requests: [...seedRequests, created], projects: seed.projects }} />);
     const first = rows()[0];
     expect(first.getAttribute("data-request-id")).toBe("srv-1");
     expect(first.className).toContain("ring-primary/30");
@@ -166,9 +167,9 @@ describe("RequestsWorkspace — kayıt sonrası (AC-7, AC-8, AC-10/G6)", () => {
   });
 
   it("düzenleme: bildirim, sunucunun güncellenme zamanıyla en üste çıkar ve vurgulanır", async () => {
-    const target = seed.requests[seed.requests.length - 1];
+    const target = seedRequests[seedRequests.length - 1];
     actions.updateRequestAction.mockResolvedValue({ kind: "ok", id: target.id, code: target.code });
-    const { rerender } = renderOk(seed.requests);
+    const { rerender } = renderOk(seedRequests);
     fireEvent.click(screen.getByRole("button", { name: `${target.code} ${target.title} talebini düzenle` }));
     fireEvent.change(within(screen.getByRole("dialog")).getByLabelText("Başlık"), { target: { value: "Güncellenmiş başlık" } });
     await act(async () => fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
@@ -178,7 +179,7 @@ describe("RequestsWorkspace — kayıt sonrası (AC-7, AC-8, AC-10/G6)", () => {
     rerender(
       <RequestsWorkspace
         actions={saveActions}
-        data={{ kind: "ok", requests: seed.requests.map((r) => (r.id === target.id ? updated : r)), projects: seed.projects }}
+        data={{ kind: "ok", requests: seedRequests.map((r) => (r.id === target.id ? updated : r)), projects: seed.projects }}
       />
     );
     const first = rows()[0];
@@ -189,7 +190,7 @@ describe("RequestsWorkspace — kayıt sonrası (AC-7, AC-8, AC-10/G6)", () => {
 
   it("kayıt başarılı olup liste ardından okunamazsa bildirim kalır ve liste hata durumunu gösterir (G6)", async () => {
     actions.createRequestAction.mockResolvedValue({ kind: "ok", id: "srv-1", code: "TLP-007" });
-    const { rerender } = renderOk(seed.requests);
+    const { rerender } = renderOk(seedRequests);
     fireEvent.click(screen.getAllByRole("button", { name: "Yeni talep" })[0]);
     fillCreate();
     await act(async () => fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
@@ -202,7 +203,7 @@ describe("RequestsWorkspace — kayıt sonrası (AC-7, AC-8, AC-10/G6)", () => {
 
   it("tarayıcı verisine talep eklemez", async () => {
     actions.createRequestAction.mockResolvedValue({ kind: "ok", id: "srv-1", code: "TLP-007" });
-    renderOk(seed.requests);
+    renderOk(seedRequests);
     const before = JSON.stringify(window.localStorage);
     fireEvent.click(screen.getAllByRole("button", { name: "Yeni talep" })[0]);
     fillCreate();

@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSeedState } from "@/lib/demo/seed";
+import { seedRequests } from "@/test/seed-requests";
 
 // Spec 0003/0006 — proje detayı: proje ve talepler API'den, bulunamadı / hata durumları ve sekme başlığı.
 const notFound = vi.fn(() => {
@@ -18,7 +19,7 @@ const fetchMock = vi.fn<typeof fetch>();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 /** /api/requests ve /api/projects/{id} isteklerini ayrı yanıtlar (her çağrıda yeni Response). */
-function route(projectResponse: () => Response | Promise<Response>, requests: () => Response | Promise<Response> = () => json(seed.requests)) {
+function route(projectResponse: () => Response | Promise<Response>, requests: () => Response | Promise<Response> = () => json(seedRequests)) {
   fetchMock.mockImplementation(async (input) => (String(input).includes("/api/requests") ? requests() : projectResponse()));
 }
 
@@ -77,17 +78,17 @@ describe("Proje detay sayfası", () => {
   });
 
   it("talep listesi ve sayıları sunucudaki taleplerdendir (spec 0006 AC-3)", async () => {
-    const serverOnly = { ...seed.requests[0], id: "srv-001", code: "TLP-007", projectId: project.id, title: "Sunucuda oluşturulan talep" };
+    const serverOnly = { ...seedRequests[0], id: "srv-001", code: "TLP-007", projectId: project.id, title: "Sunucuda oluşturulan talep" };
     route(() => json(project), () => json([serverOnly]));
 
     render(await ProjectDetailForParams({ params: paramsFor(project.id) }));
     expect(screen.getByText("Sunucuda oluşturulan talep")).toBeTruthy();
-    for (const r of seed.requests) expect(screen.queryByText(r.title)).toBeNull();
+    for (const r of seedRequests) expect(screen.queryByText(r.title)).toBeNull();
   });
 
   it.each([
     ["ulaşılamıyor", () => Promise.reject(new TypeError("fetch failed"))],
-    ["5xx", () => json(seed.requests, 503)],
+    ["5xx", () => json(seedRequests, 503)],
     ["bozuk yanıt", () => json({ items: [] })],
   ])("proje okunup talepler %s iken hata durumu ve Tekrar dene (spec 0006 AC-4, G4)", async (_label, requests) => {
     route(() => json(project), requests as () => Response);
