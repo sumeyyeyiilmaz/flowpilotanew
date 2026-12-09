@@ -231,3 +231,22 @@ describe("kural 6 — özellik modülleri arası import yok (CB-5)", () => {
     expect(dirs).toEqual([...FEATURES, ...SHARED].sort());
   });
 });
+
+describe("bugünkü kod ve mevcut kurallar (PB-1, PB-3)", () => {
+  it("src altındaki hiçbir dosyada sınır ihlali yoktur", async () => {
+    const results = await eslint.lintFiles(["src"]);
+    expect(results.length).toBeGreaterThan(100);
+    const violations = results.flatMap((result) =>
+      result.messages.filter((m) => m.message.includes("Mimari kural ")).map((m) => `${path.relative(ROOT, result.filePath)}: ${m.message}`)
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it("next yapılandırmasının kuralları etkin kalır (react-hooks/rules-of-hooks)", async () => {
+    const { ruleIds } = await lint(
+      `src/components/common/${SAMPLE}.tsx`,
+      'import { useState } from "react";\nexport function C({ on }: { on: boolean }) {\n  if (on) useState(0);\n  return null;\n}\n'
+    );
+    expect(ruleIds).toContain("react-hooks/rules-of-hooks");
+  });
+});
