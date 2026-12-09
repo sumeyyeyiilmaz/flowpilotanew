@@ -1,6 +1,6 @@
 # Spec 0009 — Yasak bağımlılıkların otomatik denetimi (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0009-plan.md`
 - Self-critique: done
