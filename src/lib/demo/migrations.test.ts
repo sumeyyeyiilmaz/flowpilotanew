@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_SCHEMA_VERSION, type DemoState, type DemoStateV1, type DemoStateV2, type WorkRequest } from "@/lib/domain/types";
 import { seedRequests } from "@/test/seed-requests";
-import { V1_KEYS, V3_KEYS, findLossProblem, migrateToCurrent, migrateV2ToV3, stepV2ToV3 } from "./migrations";
+import { V1_KEYS, V3_KEYS, findLossProblem, migrateToCurrent, migrateV1ToV2, migrateV2ToV3, stepV1ToV2, stepV2ToV3 } from "./migrations";
 import { createSeedState } from "./seed";
 
 // Spec 0007 — şema geçişleri (hassas alan "Veri saklama ve şema geçişi").
@@ -45,6 +45,26 @@ describe("migrateToCurrent — güncel şema (v3)", () => {
 
   it("doğrulanamayan güncel veri reddedilir", () => {
     expect(migrateToCurrent({ ...createSeedState(), analyses: "bozuk" }).ok).toBe(false);
+  });
+
+  it("güncel veride Agile ilişki kuralı bozuksa veri doğrulanamaz (spec 0008 PB-5)", () => {
+    const state = createSeedState();
+    const broken = { ...state, workItems: [{ ...state.workItems[0], projectId: "prj-yok" }, ...state.workItems.slice(1)] };
+    const result = migrateToCurrent(broken);
+    expect(result).toMatchObject({ ok: false });
+    if (!result.ok) expect(result.problem).toMatch(/olmayan bir projeye bağlı\.$/);
+  });
+
+  it("güncel veride talep alanı kalmış olsa da Agile ilişki kuralı denetlenir (spec 0008 PB-5)", () => {
+    const state = createSeedState();
+    const broken = {
+      ...state,
+      workItems: [{ ...state.workItems[0], projectId: "prj-yok" }, ...state.workItems.slice(1)],
+      requests: [{ bozuk: true }],
+    };
+    const result = migrateToCurrent(broken);
+    expect(result).toMatchObject({ ok: false });
+    if (!result.ok) expect(result.problem).toMatch(/olmayan bir projeye bağlı\.$/);
   });
 
   it("G1: güncel veride talep alanı kalmışsa kurtarmaya düşülmez, alan ayıklanır (AC-6)", () => {
@@ -170,6 +190,33 @@ describe("stepV2ToV3 — hatalı geçişi yakalar (AC-5)", () => {
       throw new Error("x");
     };
     expect(stepV2ToV3(seedV2(), throws)).toEqual({ ok: false, problem: "Şema v2 → v3 geçişi sırasında beklenmeyen hata oluştu." });
+  });
+});
+
+describe("stepV1ToV2 — hatalı v1 → v2 geçişini yakalar (spec 0008 PB-3)", () => {
+  it("varsayılan geçiş denetimlerden geçer; v1 kayıtları aynen taşınır", () => {
+    const v1 = seedV1();
+    const step = stepV1ToV2(clone(v1));
+    expect(step).toMatchObject({ ok: true });
+    if (step.ok) for (const key of V1_KEYS) expect(JSON.stringify(step.state[key]), key).toBe(JSON.stringify(v1[key]));
+  });
+
+  it.each([
+    ["kayıt silen", (s: DemoStateV2) => ({ ...s, analyses: s.analyses.slice(1) }), "analyses"],
+    ["kayıt ekleyen", (s: DemoStateV2) => ({ ...s, requests: [...s.requests, { ...s.requests[0], id: "tlp-fazla" }] }), "requests"],
+    ["sırayı bozan", (s: DemoStateV2) => ({ ...s, requirements: [...s.requirements].reverse() }), "requirements"],
+  ] as const)("%s geçiş kayıpsızlık denetimine takılır", (_label, change, key) => {
+    const lossy = (v1: DemoStateV1) => change(migrateV1ToV2(v1));
+    expect(stepV1ToV2(seedV1(), lossy)).toEqual({ ok: false, problem: `Geçiş "${key}" kayıtlarını değiştirdi; geçiş iptal edildi.` });
+  });
+
+  it("geçersiz sonuç üreten geçiş doğrulamaya takılır; hata fırlatan geçiş yakalanır", () => {
+    const invalid = (v1: DemoStateV1) => ({ ...migrateV1ToV2(v1), workItems: "bozuk" }) as unknown as DemoStateV2;
+    expect(stepV1ToV2(seedV1(), invalid)).toMatchObject({ ok: false, problem: expect.stringMatching(/^Şema v1 → v2 geçişi doğrulanamadı: /) });
+    const throws = () => {
+      throw new Error("x");
+    };
+    expect(stepV1ToV2(seedV1(), throws)).toEqual({ ok: false, problem: "Şema v1 → v2 geçişi sırasında beklenmeyen hata oluştu." });
   });
 });
 
