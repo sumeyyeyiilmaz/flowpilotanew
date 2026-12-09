@@ -84,10 +84,16 @@ app/ (rotalar, ince) → components/<özellik> → lib/demo (store, reducer, sel
 6. Bir özellik modülü (`agile`, `analysis`, `projects`, `requests`, `dashboard`) başka bir özellik
    modülünü import etmez; paylaşılan parça `components/common`'a taşınır.
    **Bilinen istisna:** `projects` → `requests` (bootstrap'ta tespit edildi; düzeltme
-   `specs/backlog.md`'de).
+   `specs/backlog.md`'de, B-2).
 
-Bu kurallar şimdilik review ile uygulanır; ESLint `no-restricted-imports` ile otomatikleştirme
-`specs/backlog.md`'de.
+Kural 1–4 ve 6 ESLint ile otomatik denetlenir (`eslint.config.mjs`, spec 0009): ihlal check'in `lint`
+adımını kırmızıya çevirir; mesaj kural numarasını gösterir. `@/` ve göreli yollar, `import type` ve
+`export … from` da sayılır. Test dosyaları (`*.test.ts(x)`, `src/test/**`) yalnızca kural 4'ten muaftır.
+B-2 istisnası lint'te tek dosya ve tek import olarak izinlidir (`projects/project-detail.tsx` →
+`requests/request-list`); B-2 kapanınca kaldırılır. Yeni bir özellik klasörü `eslint.config.mjs`
+(`FEATURES`) ve `src/architecture-boundaries.test.ts` listelerine eklenir; sınıflandırılmamış bir
+`src/components` klasörü denetim testini kırmızıya çevirir. **Kural 5 review ile uygulanır** (import
+kuralıyla ifade edilemez).
 
 ### Backend modülleri ve sınırları (ADR 0001)
 
