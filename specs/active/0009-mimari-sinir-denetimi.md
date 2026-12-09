@@ -1,0 +1,80 @@
+# Spec 0009 — Yasak bağımlılıkların otomatik denetimi (mini)
+
+- Status: Approved
+- Mode: lite
+- Plan: `specs/plans/0009-plan.md`
+- Self-critique: done
+- Source: B-3 (bootstrap 2026-11-27)
+- Design: none — no user interface
+- Supersedes: none — bu kuralları tanımlayan shipped bir spec yok (kurallar bootstrap'ta `docs/architecture.md`'ye yazıldı)
+
+## Intent
+
+Mimari sınırlar (`docs/architecture.md`, "Forbidden dependencies") bugün yalnızca review ile
+korunuyor ve gözden kaçabilir; sıradaki modül geçişleri (Analiz, Gereksinimler, Agile, Test/Hata)
+çok dosyaya dokunacak. Ürün sahibi yasak bağımlılıkların `scripts/check` tarafından otomatik
+yakalanmasını istiyor. Başarı: yasak bir import ya da `storage.ts` dışında `localStorage` erişimi
+check'i kırmızıya çevirir; bugünkü kod yeşil kalır. Bilinçli olarak yapılmayanlar: kullanıcının
+gördüğü davranış, B-2'nin düzeltilmesi, import kuralıyla ifade edilemeyen kurallar (kural 5).
+
+## Changed behavior
+
+Ortak (G2, G3, G6): "import" burada `@/` takma adıyla ya da göreli yolla (`../components/…`) yazılmış
+`import`, yalnızca tip `import type` ve `export … from` biçimlerinin hepsidir; hata mesajı Türkçedir ve
+`docs/architecture.md`'deki kural numarasını gösterir. Test dosyası (G7): `**/*.test.ts`,
+`**/*.test.tsx`, `src/test/**`.
+
+- [ ] CB-1 — `src/lib` altındaki bir dosya `src/components` veya `src/app` altından bir modül
+  import ederse check kırmızıdır (kural 1).
+- [ ] CB-2 — `src/lib/domain` altındaki bir dosya `src/lib/domain` dışından herhangi bir modül
+  (projeden ya da React dahil bir paketten) import ederse veya bir tarayıcı nesnesine (`window`,
+  `document`, `localStorage`, `sessionStorage`, `navigator`) erişirse check kırmızıdır; `lib/domain`
+  kendi içinde import edebilir (kural 2; G1).
+- [ ] CB-3 — `src/components/ui` altındaki bir dosya `components/ui` ve `lib/utils` dışında projeden
+  bir modül import ederse check kırmızıdır (kural 3).
+- [ ] CB-4 — `src/lib/demo/storage.ts` ve test dosyaları dışında bir dosya `localStorage`'a
+  (`localStorage`, `window.localStorage`, `globalThis.localStorage` biçimlerinden herhangi biriyle)
+  erişirse check kırmızıdır; test muafiyeti yalnızca bu kural içindir (kural 4; clarify 2, 5; G7).
+- [ ] CB-5 — Bir özellik modülü (`agile`, `analysis`, `projects`, `requests`, `dashboard`) başka bir
+  özellik modülünden import ederse check kırmızıdır; tek izinli istisna `projects/project-detail.tsx`
+  dosyasının `requests/request-list` importudur — `projects` → `requests` yönündeki başka her import
+  (başka dosyadan ya da başka modüle) kırmızıdır (kural 6; clarify 1; G5).
+- [ ] CB-6 — Her kural için kalıcı bir otomatik denetim vardır: en az bir yasak örnek hata, en az bir
+  izinli örnek temiz verir; bir kural kapatılır veya gevşetilirse bu denetim kırmızıdır. Ayrıca
+  `src/components` altındaki her klasör ya özellik listesindedir ya da {`common`, `layout`, `ui`}
+  içindedir; sınıflandırılmamış yeni bir klasör denetimi kırmızıya çevirir (clarify 4; G4).
+- [ ] CB-7 — `docs/architecture.md` hangi kuralların otomatik denetlendiğini, kural 5'in review ile
+  uygulanmaya devam ettiğini ve B-2 istisnasını söyler; `docs/conventions.md` "Enforced by tooling"
+  bu denetimi listeler (clarify 3).
+
+## Preserved behavior
+
+- [ ] PB-1 — Bugünkü kod check'te yeşildir; kurallar yüzünden hiçbir üretim veya test dosyası
+  değişmez.
+- [ ] PB-2 — İzinli bağımlılıklar hata vermez: aynı modül içi importlar, `components` → `lib`,
+  `app` → `components`, `components/*` → `components/ui` ve `components/common`, `components/ui` →
+  `lib/utils`, üçüncü taraf paketler; test dosyalarında `localStorage` erişimi.
+- [ ] PB-3 — Kullanıcının gördüğü davranış ve mevcut testler değişmez; mevcut lint kuralları
+  (`next/core-web-vitals`, `next/typescript`) etkin kalır.
+
+## Out of scope
+
+- Sensitive area: Veri saklama ve şema geçişi (`docs/domain.md`) — kural 4 bu alanın sınırını
+  korur; uygulama kodu değişmez.
+- B-2'nin düzeltilmesi (ayrı `/refactor`; istisna orada kaldırılır) — clarify 1.
+- Kural 5 (bileşenler durumu doğrudan değiştirmez): import kuralıyla ifade edilemez, review ile
+  uygulanır — clarify 3.
+- `sessionStorage` (kodda kullanılmıyor) — clarify 5; yalnızca `lib/domain`'de tarayıcı nesnesi
+  olarak yasak (CB-2).
+- Dinamik `import()` (kodda kullanılmıyor) — G3.
+- Numarasız sınırlar: "`lib/api` yalnızca `lib/domain` import eder", "bileşenler `app`'i import
+  etmez" — aday; bu spec'te otomatikleşmez — clarify 6.
+- Backend modül sınırları (ADR 0001).
+- Split: önerilmedi — tek yetenek (sınırların otomatik denetimi), 10 ölçüt.
+- Self-critique G1–G7 işlendi; spec onayı: Sümeyye Yılmaz, 2026-12-09.
+
+## Definition of Done
+- [ ] `scripts/check` green
+- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
+- [ ] Spec moved to `specs/done/` (immutable there)
