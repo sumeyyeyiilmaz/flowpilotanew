@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createSeedState } from "@/lib/demo/seed";
+import { seedRequests } from "@/test/seed-requests";
 import { API_TIMEOUT_MS, DEFAULT_API_URL } from "./http";
 import { createRequest, fetchRequest, fetchRequests, updateRequest, type RequestCreateInput } from "./requests";
 
 // Spec 0005 — Talepler API istemcisi. fetch taklit edilir; gerçek ağ yok.
-const seedRequests = createSeedState().requests;
 const fetchMock = vi.fn<typeof fetch>();
 
 function jsonResponse(body: unknown, status = 200): Response {
