@@ -69,8 +69,8 @@ Bu bölümdeki özelliklerin tamamı geliştirilmiş ve kullanılabilir durumdad
   - Tarih hesapları Europe/Istanbul saat dilimine göre yapılır.
 
 ### Demo verisi, saklama ve kurtarma
-- Veriler tarayıcının `localStorage` alanında saklanır; sunucu, veritabanı veya harici servis kullanılmaz.
-- Okunan veri yapısıyla ve kayıtlar arası kurallarla doğrulanır. Eski şemadaki (v1) veri, geçişten önce yedeklenerek güncel şemaya (v2) geçirilir.
+- Demo verileri tarayıcının `localStorage` alanında saklanır; talepler bunun dışındadır, yalnızca backend'dedir (spec 0007).
+- Okunan veri yapısıyla ve kayıtlar arası kurallarla doğrulanır. Eski şemadaki (v1, v2) veri, geçişten önce yedeklenerek güncel şemaya (v3) geçirilir; v2'den geçişte tarayıcıdaki talep kopyası çıkarılır (yedekte kalır). Yedek alınamazsa geçiş yapılmaz, veri korunur.
 - Okunamayan veri silinmez ve üzerine yazılmaz; yedeklenir ve uygulama kurtarma moduna geçer. En fazla üç yedek saklanır; yedekler kullanıcı onayı olmadan silinmez.
 - Mevcut veri ve yedekler, kaynağı belirtilen dosya adlarıyla indirilebilir. Demo verisi kullanıcı onayıyla sıfırlanabilir.
 - Kayıt başarısız olursa açık bir uyarı ve "Tekrar kaydet" seçeneği gösterilir. Sayfa hatalarında uygulama menüsü içinde bir hata ekranı açılır.

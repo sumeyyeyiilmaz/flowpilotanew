@@ -23,8 +23,9 @@ sunucuya bağlı — liste sunucu tarafında okunur, oluşturma/düzenleme Next.
 (`src/app/talepler/actions.ts`) API'ye yazılır. Talebe bakan diğer ekranlar (Projeler sayıları ve
 talep listesi, Analiz çalışma alanı, Sprint planlamadaki iş formu) spec 0006 ile talepleri sunucudan
 okur; analiz, gereksinim, hata ve iş öğeleri tarayıcıda kalır ve sunucudaki taleplere talep kimliğiyle
-bağlanır (BR-2 sunucudaki talebin projesiyle denetlenir). Tarayıcıdaki talep kopyası spec 0007 ile
-kaldırılır. Geçiş
+bağlanır (BR-2 sunucudaki talebin projesiyle denetlenir). Spec 0007 ile tarayıcıdaki talep kopyası ve
+talep eylemleri kaldırıldı: tarayıcı verisi (şema v3) talep içermez; v1/v2 veri geçiş öncesi yedekle
+talepsiz v3'e taşınır. Talepler modülünün geçişi böylece tamamlandı. Geçiş
 süresince iş kurallarının iki kopyası vardır; sunucudaki yetkili kaynaktır.
 
 **Stack (onaylı, bootstrap 2026-11-27).**
@@ -37,7 +38,7 @@ süresince iş kurallarının iki kopyası vardır; sunucudaki yetkili kaynaktı
 | Dil | **TypeScript 5**, `strict`, alias `@/*` → `src/*` |
 | Kalite | ESLint 9 (`next/core-web-vitals` + `next/typescript`), `next typegen` + `tsc --noEmit` |
 | Test | Vitest + Testing Library + jsdom (spec 0001 — `docs/testing.md`) |
-| Veri | Tarayıcı `localStorage` (modüller API'ye geçene kadar); proje kayıtları (spec 0003) ve talepler (spec 0005, 0006) API'den (`FLOWPILOT_API_URL`, varsayılan `http://localhost:5080`) |
+| Veri | Tarayıcı `localStorage` (modüller API'ye geçene kadar; talepler artık tarayıcıda saklanmaz — spec 0007); proje kayıtları (spec 0003) ve talepler (spec 0005, 0006) API'den (`FLOWPILOT_API_URL`, varsayılan `http://localhost:5080`) |
 | Backend | **.NET 10** (LTS), ASP.NET Core Minimal API, EF Core + Npgsql — `backend/` (ADR 0001; spec 0002 ile) |
 | Veritabanı | **PostgreSQL 17** — şema EF Core migration'larıyla; yerelde `compose.yaml` (Docker, ADR 0002), CI'da `services: postgres` |
 | Yerel ortam | **Docker Compose** (`compose.yaml`, `.env` git dışı / `.env.example`) — şimdilik yalnızca PostgreSQL; backend + frontend konteynerleri ayrı bir konteyner spec'iyle |
