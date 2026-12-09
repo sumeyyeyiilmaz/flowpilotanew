@@ -8,9 +8,6 @@ const byNewest = <T extends { createdAt: string }>(a: T, b: T) => b.createdAt.lo
 export const getProject = (state: DemoState, projectId: string) =>
   state.projects.find((p) => p.id === projectId);
 
-export const getRequest = (state: DemoState, requestId: string) =>
-  state.requests.find((r) => r.id === requestId);
-
 export const getAnalysis = (state: DemoState, analysisId: string) =>
   state.analyses.find((a) => a.id === analysisId);
 
@@ -58,16 +55,3 @@ export function getProjectStats(state: DemoState, requests: readonly WorkRequest
   };
 }
 
-/** Dashboard ve özet ekranlar için sayımlar. */
-export function getDemoSummary(state: DemoState) {
-  return {
-    activeProjects: state.projects.filter((p) => p.status === "Aktif").length,
-    requests: state.requests.length,
-    newWorkRequests: state.requests.filter((r) => r.type === "new").length,
-    changeRequests: state.requests.filter((r) => r.type === "change").length,
-    analyses: state.analyses.length,
-    requirements: state.requirements.length,
-    testCases: state.testCases.length,
-    openDefects: state.defects.filter((d) => d.status === "Açık" || d.status === "Atandı").length,
-  };
-}

@@ -9,13 +9,10 @@ import type {
   DemoState,
   MoscowPriority,
   NewWorkDetails,
-  Priority,
-  RequestStatus,
   RequestType,
   RequirementStatus,
   RequirementType,
   SectionKind,
-  WorkRequest,
   AnalysisStatus,
 } from "../domain/types";
 import { DEFAULT_SECTIONS_BY_REQUEST_TYPE } from "./section-presets";
@@ -27,25 +24,6 @@ export type ActionMeta = {
   newId: () => string;
 };
 
-type RequestCommon = {
-  projectId: string;
-  title: string;
-  description: string;
-  requester: string;
-  priority: Priority;
-  /** Verilmezse "Taslak". */
-  status?: RequestStatus;
-  dueDate?: string;
-};
-
-export type NewRequestInput =
-  | (RequestCommon & { type: "new"; details: NewWorkDetails })
-  | (RequestCommon & { type: "change"; details: ChangeDetails });
-
-export type RequestChanges = Partial<
-  Pick<WorkRequest, "projectId" | "type" | "title" | "description" | "requester" | "priority" | "status" | "dueDate">
->;
-
 /** Tür değiştiğinde kullanılan boş türe özel ayrıntılar. */
 export const EMPTY_NEW_WORK_DETAILS: NewWorkDetails = { businessGoal: "", targetUsers: "", expectedBenefit: "" };
 export const EMPTY_CHANGE_DETAILS: ChangeDetails = {
@@ -55,24 +33,6 @@ export const EMPTY_CHANGE_DETAILS: ChangeDetails = {
   changeReason: "",
   impactLevel: "Orta",
 };
-
-function applyRequestChanges(request: WorkRequest, changes: RequestChanges, now: string): WorkRequest {
-  const { type, ...rest } = changes;
-  const trimmed = {
-    ...rest,
-    ...(rest.title !== undefined ? { title: rest.title.trim() } : {}),
-    ...(rest.description !== undefined ? { description: rest.description.trim() } : {}),
-    ...(rest.requester !== undefined ? { requester: rest.requester.trim() } : {}),
-    updatedAt: now,
-  };
-  if (type === undefined || type === request.type) {
-    return { ...request, ...trimmed } as WorkRequest;
-  }
-  // Tür değişti: önceki türün ayrıntıları yeni türe uymadığı için boş varsayılanlarla başlanır.
-  return type === "new"
-    ? { ...request, ...trimmed, type: "new", details: { ...EMPTY_NEW_WORK_DETAILS } }
-    : { ...request, ...trimmed, type: "change", details: { ...EMPTY_CHANGE_DETAILS } };
-}
 
 export type NewAnalysisInput = {
   /** Sunucudaki talep (spec 0006); varlığını ve türünü çağıran sunucudan okumuştur. */
@@ -97,9 +57,6 @@ export type NewRequirementInput = {
 };
 
 export type DemoAction =
-  | { type: "request/create"; meta: ActionMeta; input: NewRequestInput }
-  | { type: "request/update"; meta: ActionMeta; requestId: string; changes: RequestChanges }
-  | { type: "request/setStatus"; meta: ActionMeta; requestId: string; status: RequestStatus }
   | { type: "analysis/create"; meta: ActionMeta; input: NewAnalysisInput }
   | {
       type: "analysis/update";
@@ -242,45 +199,6 @@ function updateAnalysis(
 
 export function demoReducer(state: DemoState, action: DemoAction): DemoState {
   switch (action.type) {
-    case "request/create": {
-      const { input, meta } = action;
-      if (!state.projects.some((p) => p.id === input.projectId)) return state;
-      const base = {
-        id: meta.newId(),
-        code: nextCode(state.requests, "TLP"),
-        projectId: input.projectId,
-        title: input.title.trim(),
-        description: input.description.trim(),
-        requester: input.requester.trim(),
-        priority: input.priority,
-        status: input.status ?? "Taslak",
-        createdAt: meta.now,
-        updatedAt: meta.now,
-        ...(input.dueDate ? { dueDate: input.dueDate } : {}),
-      };
-      const request: WorkRequest =
-        input.type === "new"
-          ? { ...base, type: "new", details: { ...input.details } }
-          : { ...base, type: "change", details: { ...input.details } };
-      return { ...state, requests: [...state.requests, request] };
-    }
-
-    case "request/update":
-    case "request/setStatus": {
-      const changes: RequestChanges =
-        action.type === "request/setStatus" ? { status: action.status } : action.changes;
-      if (changes.projectId !== undefined && !state.projects.some((p) => p.id === changes.projectId)) {
-        return state;
-      }
-      let changed = false;
-      const requests = state.requests.map((r) => {
-        if (r.id !== action.requestId) return r;
-        changed = true;
-        return applyRequestChanges(r, changes, action.meta.now);
-      });
-      return changed ? { ...state, requests } : state;
-    }
-
     case "analysis/create": {
       const { input, meta } = action;
       // Talep sunucudadır (spec 0006); tarayıcıdaki talep kopyasında aranmaz.

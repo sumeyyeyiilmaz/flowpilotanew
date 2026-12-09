@@ -23,9 +23,7 @@ import {
   type RequirementChanges,
   type DemoAction,
   type NewAnalysisInput,
-  type NewRequestInput,
   type NewRequirementInput,
-  type RequestChanges,
 } from "./reducer";
 import {
   agileReducer,
@@ -229,20 +227,6 @@ export function useDemoHydrated(): boolean {
 /* ------------------------------------------------------------------ */
 
 export const demoActions = {
-  /** Yeni talep oluşturur; oluşan talebin kimliğini ve kodunu döndürür. */
-  createRequest(input: NewRequestInput): { id: string; code: string } | null {
-    const id = dispatchAndGetNewId("requests", { type: "request/create", meta: createMeta(), input });
-    const created = id ? getClientState().requests.find((r) => r.id === id) : undefined;
-    return created ? { id: created.id, code: created.code } : null;
-  },
-
-  /** Talebi günceller; değişiklik uygulandıysa true döndürür. */
-  updateRequest(requestId: string, changes: RequestChanges): boolean {
-    const before = getClientState();
-    dispatch({ type: "request/update", meta: createMeta(), requestId, changes });
-    return getClientState() !== before;
-  },
-
   /** Yeni analiz oluşturur; önceki analizler korunur. Oluşan analizin kimliğini döndürür. */
   createAnalysis(input: NewAnalysisInput): string | null {
     return dispatchAndGetNewId("analyses", { type: "analysis/create", meta: createMeta(), input });

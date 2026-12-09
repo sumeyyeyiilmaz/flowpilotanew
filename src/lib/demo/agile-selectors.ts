@@ -183,19 +183,6 @@ export function getUnlinkedDefectsForProject(s: DemoState, requests: readonly Wo
   });
 }
 
-/** İşin izlenebilirlik zinciri. */
-export function getTraceForWorkItem(s: DemoState, workItemId: string) {
-  const item = getWorkItem(s, workItemId);
-  if (!item) return undefined;
-  return {
-    request: item.requestId ? s.requests.find((r) => r.id === item.requestId) : undefined,
-    analysis: item.analysisId ? s.analyses.find((a) => a.id === item.analysisId) : undefined,
-    requirements: s.requirements.filter((r) => item.requirementIds.includes(r.id)),
-    defect: item.defectId ? s.defects.find((d) => d.id === item.defectId) : undefined,
-    sprint: item.sprintId ? getSprint(s, item.sprintId) : undefined,
-  };
-}
-
 /* ------------------------------------------------------------------ */
 /* Metrik raporları (verinin desteklemediği değer üretilmez)           */
 /* ------------------------------------------------------------------ */
