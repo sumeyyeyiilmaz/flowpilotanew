@@ -1,6 +1,6 @@
 # Spec 0007 — Tarayıcıdaki talep kopyasının kaldırılması
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0007-plan.md`
 - Self-critique: done
@@ -79,54 +79,54 @@ modüllerinin sunucuya taşınması.
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Talep içeren geçerli v2 veri okunduğunda uygulama güncel şemadaki veriyle açılır: veride
+- [x] AC-1 — Talep içeren geçerli v2 veri okunduğunda uygulama güncel şemadaki veriyle açılır: veride
   talep yoktur; projeler, analizler, gereksinimler, test senaryoları, test koşuları, hatalar, ekip
   üyeleri, işler, sprintler ve günlük scrum kayıtları içerik ve sırayla birebir aynıdır.
-- [ ] AC-2 — AC-1'deki geçişten önce verinin değiştirilmemiş hali tek bir yedeğe yazılır; yedek
+- [x] AC-2 — AC-1'deki geçişten önce verinin değiştirilmemiş hali tek bir yedeğe yazılır; yedek
   listesinde "şema geçişi öncesi" olarak görünür ve indirilen dosyanın adı v2'den alındığını gösterir;
   v1 → v2 döneminden kalan geçiş öncesi yedekler de "şema geçişi öncesi" olarak görünmeye ve indirilen
   dosya adlarında v1'i göstermeye devam eder (G3).
   Ana veri, kullanıcı bir değişiklik yapana kadar depoda olduğu gibi kalır; ilk değişiklikten sonra
   depodaki veri güncel şemadadır ve talep içermez.
-- [ ] AC-3 — Yedek sınırı doluyken (3 yedek) veya yedek yazılamazken talep içeren v2 veri okunursa
+- [x] AC-3 — Yedek sınırı doluyken (3 yedek) veya yedek yazılamazken talep içeren v2 veri okunursa
   geçiş yapılmaz: ana veri ve mevcut yedekler değişmez, kurtarma bildirimi verinin v2 şemasında
   olduğunu, yedek alınamadığı için geçiş yapılmadığını ve verinin korunduğunu söyler.
-- [ ] AC-4 — Geçerli v1 veri okunduğunda tek bir geçiş öncesi yedekle (indirilen dosya adı v1'i
+- [x] AC-4 — Geçerli v1 veri okunduğunda tek bir geçiş öncesi yedekle (indirilen dosya adı v1'i
   gösterir) güncel şemaya taşınır: talep yoktur, v1'deki diğer kayıtlar birebir aynıdır; Agile
   başlangıç verisi kuralı bugünküyle aynıdır.
-- [ ] AC-5 — Doğrulanamayan v1 veya v2 veri ya da kayıpsızlık denetimini geçemeyen bir geçiş bugünkü
+- [x] AC-5 — Doğrulanamayan v1 veya v2 veri ya da kayıpsızlık denetimini geçemeyen bir geçiş bugünkü
   kurtarma moduna düşer: ham veri silinmez, üzerine yazılmaz ve yedeklenir. Uygulamanın tanımadığı daha
   yeni bir şemadaki veri de bugünkü gibi "desteklenmeyen şema sürümü" kurtarma moduna düşer (G2).
-- [ ] AC-6 — Güncel şemadaki veri geçiş ve yedek olmadan okunur; ikinci açılışta yeni yedek alınmaz.
+- [x] AC-6 — Güncel şemadaki veri geçiş ve yedek olmadan okunur; ikinci açılışta yeni yedek alınmaz.
   Aynı v2 içerik yeniden okunursa (ör. başka sekme v2 yazdıysa) yeniden geçirilir ama aynı içerik için
   ikinci yedek alınmaz ("aynı içerik": saklanan metin karakteri karakterine aynı — bugünkü yedek
   kuralı; G4). Güncel şemadaki veride talep alanı bulunursa görmezden gelinir, kurtarma moduna
   düşülmez ve bir sonraki yazımda depodan çıkar (G1).
-- [ ] AC-7 — Sunucuda karşılığı olmayan bir tarayıcı talebine bağlı analiz, gereksinim, hata ve iş
+- [x] AC-7 — Sunucuda karşılığı olmayan bir tarayıcı talebine bağlı analiz, gereksinim, hata ve iş
   kayıtları geçişten sonra silinmeden durur; Analiz ekranı bu talep için "Talep bulunamadı" gösterir,
   Projeler sayıları onları saymaz (spec 0006 davranışı); talebin kendisi geçiş öncesi yedekte bulunur.
-- [ ] AC-8 — "Demo verisini sıfırla" sonrası veri talep içermez; başlangıç verisindeki her talep
+- [x] AC-8 — "Demo verisini sıfırla" sonrası veri talep içermez; başlangıç verisindeki her talep
   bağlantısı sunucunun başlangıç taleplerinde bulunan bir kimliğe işaret eder (biri değişip diğeri
   değişmezse kırmızı olan otomatik denetim); sıfırlamadan sonra Projeler, Analiz ve Sprint ekranları
   sunucunun başlangıç talepleriyle bugünkü sayıları ve bağlantıları gösterir.
-- [ ] AC-9 — Uygulamada tarayıcı verisine talep yazan hiçbir yol kalmaz; Talepler ekranı spec 0005'in
+- [x] AC-9 — Uygulamada tarayıcı verisine talep yazan hiçbir yol kalmaz; Talepler ekranı spec 0005'in
   kabul ölçütlerini karşılamaya devam eder.
-- [ ] AC-10 — Talepler, Projeler, Analiz, Sprint planlama, Pano, Genel Bakış ve diğer ekranlar mevcut
+- [x] AC-10 — Talepler, Projeler, Analiz, Sprint planlama, Pano, Genel Bakış ve diğer ekranlar mevcut
   testleriyle yeşildir ve canlı gezintide bugünkü gibi davranır; tarayıcıda yalnızca bugünkü ana veri
   ve yedek anahtarları bulunur.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (self-critique G1–G5, onaydan önce) |
+| Fix rounds | 1 (yalnızca test ve belge) |
+| Review findings: real / noise / deferred | review 2 / 0 / 0 (L-1, I-1); VERIFY 0 / 2 / 5 (F-6, F-7 / F-1…F-5 → B-15) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (merge öncesi) |
