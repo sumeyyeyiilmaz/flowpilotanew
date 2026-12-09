@@ -1,6 +1,6 @@
 # Spec 0008 — Demo depolama güvencelerinin testle sabitlenmesi (mini)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0008-plan.md`
 - Self-critique: done
@@ -25,24 +25,24 @@ kurallarında değişiklik, yedek listesinin görünürlüğü (F-6), backend (B
 
 ## Preserved behavior
 
-- [ ] PB-1 — Güncel şemadaki (v3) veride kalmış bir talep alanı varken uygulama açılıp okunduğunda,
+- [x] PB-1 — Güncel şemadaki (v3) veride kalmış bir talep alanı varken uygulama açılıp okunduğunda,
   kullanıcı bir değişiklik yapana kadar depodaki veri karakteri karakterine aynı kalır; veri
   okunurken veya uygulama yüklenirken depoya yazım yapılırsa kırmızı olan bir otomatik denetim
   vardır (F-1; clarify 4; G3).
-- [ ] PB-2 — Uygulamadaki hiçbir veri değiştiren işlem (analiz, gereksinim ve Agile işlemlerinin
+- [x] PB-2 — Uygulamadaki hiçbir veri değiştiren işlem (analiz, gereksinim ve Agile işlemlerinin
   her türü) tarayıcı verisine talep yazmaz; her işlem türü ayrı ayrı denetlenir, işlemin adından
   bağımsızdır ve denetime eklenmemiş yeni bir işlem türü otomatik denetimi geçemez (F-2; clarify 3;
   G1).
-- [ ] PB-3 — v1 → v2 geçiş adımı bir kaydı değiştirir, siler, ekler veya sırasını bozarsa geçiş
+- [x] PB-3 — v1 → v2 geçiş adımı bir kaydı değiştirir, siler, ekler veya sırasını bozarsa geçiş
   iptal edilir ve veri kurtarma moduna düşer (ham veri silinmez, yedeklenir); bu adımın kayıpsızlık
   denetimi tek başına kapatılırsa kırmızı olan bir otomatik denetim vardır (F-3; clarify 2).
-- [ ] PB-4 — Yedek sınırı 3'tür: 2 yedek varken yeni bir yedek alınır, 3 yedek varken alınmaz ve
+- [x] PB-4 — Yedek sınırı 3'tür: 2 yedek varken yeni bir yedek alınır, 3 yedek varken alınmaz ve
   mevcutlar silinmez; sınır 3'ten farklı bir değere değişirse kırmızı olan bir otomatik denetim
   vardır (F-4; clarify 4).
-- [ ] PB-5 — Güncel şemadaki (v3) veride Agile ilişki kurallarından biri bozuksa (ör. iş öğesi
+- [x] PB-5 — Güncel şemadaki (v3) veride Agile ilişki kurallarından biri bozuksa (ör. iş öğesi
   olmayan bir projeye bağlı) veri doğrulanamaz ve kurtarma moduna düşer; v3 doğrulamasında ilişki
   denetimi kapatılırsa kırmızı olan bir otomatik denetim vardır (F-5; G2).
-- [ ] PB-6 — Spec 0007'nin AC-1…AC-10 davranışı ve diğer tüm ekranlar değişmez: mevcut testler
+- [x] PB-6 — Spec 0007'nin AC-1…AC-10 davranışı ve diğer tüm ekranlar değişmez: mevcut testler
   değiştirilmeden ve zayıflatılmadan yeşildir; v1 verisinin geçiş sonucu bugünküyle birebir aynıdır
   (G4, G5).
 
@@ -59,7 +59,16 @@ kurallarında değişiklik, yedek listesinin görünürlüğü (F-6), backend (B
 - Self-critique G1–G5 işlendi; spec onayı: Sümeyye Yılmaz, 2026-12-09.
 
 ## Definition of Done
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
+- [x] Spec moved to `specs/done/` (immutable there)
+
+## Scorecard (fill at ship — honest numbers make the process improvable)
+| Metric | Value |
+|---|---|
+| Spec revisions | 1 (self-critique G1–G5, onaydan önce) |
+| Fix rounds | 1 (fix-1, yalnızca test) |
+| Review findings: real / noise / deferred | review 0 / 1 / 0 (I-1); VERIFY 2 / 3 / 0 (F-1, F-2 / F-3, F-4, not) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (merge öncesi) |
