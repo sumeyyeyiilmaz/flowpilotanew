@@ -47,6 +47,14 @@ describe("migrateToCurrent — güncel şema (v3)", () => {
     expect(migrateToCurrent({ ...createSeedState(), analyses: "bozuk" }).ok).toBe(false);
   });
 
+  it("güncel veride Agile ilişki kuralı bozuksa veri doğrulanamaz (spec 0008 PB-5)", () => {
+    const state = createSeedState();
+    const broken = { ...state, workItems: [{ ...state.workItems[0], projectId: "prj-yok" }, ...state.workItems.slice(1)] };
+    const result = migrateToCurrent(broken);
+    expect(result).toMatchObject({ ok: false });
+    if (!result.ok) expect(result.problem).toMatch(/olmayan bir projeye bağlı\.$/);
+  });
+
   it("G1: güncel veride talep alanı kalmışsa kurtarmaya düşülmez, alan ayıklanır (AC-6)", () => {
     const state = createSeedState();
     const result = migrateToCurrent({ ...clone(state), requests: [{ bozuk: true }] });

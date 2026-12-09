@@ -84,6 +84,19 @@ describe("readDemoStorage — temel durumlar", () => {
     expect(backupEntries()).toEqual(before);
   });
 
+  it("yedek sınırı 3'tür: 2 yedekte yeni yedek alınır, 3 yedekte alınmaz (spec 0008 PB-4)", () => {
+    expect(MAX_BACKUPS).toBe(3);
+    fillBackups(2);
+    window.localStorage.setItem(DEMO_STORAGE_KEY, "{bozuk");
+    expect(readDemoStorage()).toMatchObject({ kind: "invalid", backup: "created" });
+    expect(backupEntries()).toHaveLength(3);
+
+    window.localStorage.setItem(DEMO_STORAGE_KEY, "{baska-bozuk");
+    const before = backupEntries();
+    expect(readDemoStorage()).toMatchObject({ kind: "invalid", backup: "limit" });
+    expect(backupEntries()).toEqual(before);
+  });
+
   it("yedek yazılamazsa failed; ana veri değişmez", () => {
     window.localStorage.setItem(DEMO_STORAGE_KEY, "{bozuk");
     failWrites();
