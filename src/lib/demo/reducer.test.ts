@@ -25,10 +25,10 @@ const create = (overrides: Partial<NewAnalysisInput> = {}) => {
 describe("analysis/create (AC-6)", () => {
   it("tarayıcı verisinde olmayan sunucu talebi için analiz oluşturur", () => {
     const { state, next } = create();
-    expect(state.requests.some((r) => r.id === "srv-001")).toBe(false);
+    expect(state).not.toHaveProperty("requests"); // talepler tarayıcıda yok (spec 0007)
     expect(next.analyses).toHaveLength(state.analyses.length + 1);
     expect(next.analyses.at(-1)).toMatchObject({ requestId: "srv-001", title: "Sunucu talebinin analizi", status: "Taslak" });
-    expect(next.requests).toBe(state.requests);
+    expect(next).not.toHaveProperty("requests"); // analiz talep kopyası eklemez
   });
 
   it.each<RequestType>(["new", "change"])("önerilen bölümler verilen talep türüne (%s) göre gelir", (requestType) => {

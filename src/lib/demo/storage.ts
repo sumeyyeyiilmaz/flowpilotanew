@@ -10,7 +10,7 @@
  */
 import type { DemoState } from "../domain/types";
 import { migrateToCurrent } from "./migrations";
-import { findDemoStateV1Problem } from "./validation";
+import { findDemoStateV1Problem, findDemoStateV2Problem } from "./validation";
 
 export { findDemoStateProblem, isDemoState } from "./validation";
 
@@ -55,10 +55,22 @@ export type BackupInfo = {
   size: number;
   /** Şema geçişinden önce alınan yedek mi? */
   preMigration: boolean;
+  /** Geçiş öncesi yedeğin alındığı şema sürümü (1 veya 2); geçiş öncesi yedek değilse null. */
+  preMigrationFrom: number | null;
 };
 
-/** Şema v1 → v2 geçişinden önce alınan yedeklerin anahtar eki. */
-const PRE_MIGRATION_SUFFIX = "-gecis-oncesi-v1";
+/**
+ * Şema geçişinden önce alınan yedeklerin anahtar eki: `-gecis-oncesi-v<kaynak sürüm>`.
+ * v1 → v2 döneminin `-gecis-oncesi-v1` yedekleri aynı biçimdedir ve aynen tanınır.
+ */
+const preMigrationSuffix = (fromVersion: number) => `-gecis-oncesi-v${fromVersion}`;
+const PRE_MIGRATION_PATTERN = /-gecis-oncesi-v(\d+)$/;
+
+/** Geçerli (doğrulanmış) eski şemadaki veri: geçişten önce yedeği zorunludur. */
+const VALID_OLD_VERSIONS: Record<number, (value: unknown) => string | null> = {
+  1: findDemoStateV1Problem,
+  2: findDemoStateV2Problem,
+};
 
 export type StorageWriteResult = { ok: true } | { ok: false; reason: "unavailable" | "write-failed" };
 
@@ -105,12 +117,16 @@ export function listBackups(): BackupInfo[] {
   if (!storage) return [];
   try {
     return backupKeys(storage)
-      .map((key) => ({
-        key,
-        createdAt: key === DEMO_BACKUP_PREFIX ? null : key.slice(DEMO_BACKUP_PREFIX.length + 1, DEMO_BACKUP_PREFIX.length + 25),
-        size: storage.getItem(key)?.length ?? 0,
-        preMigration: key.endsWith(PRE_MIGRATION_SUFFIX),
-      }))
+      .map((key) => {
+        const from = PRE_MIGRATION_PATTERN.exec(key);
+        return {
+          key,
+          createdAt: key === DEMO_BACKUP_PREFIX ? null : key.slice(DEMO_BACKUP_PREFIX.length + 1, DEMO_BACKUP_PREFIX.length + 25),
+          size: storage.getItem(key)?.length ?? 0,
+          preMigration: from !== null,
+          preMigrationFrom: from ? Number(from[1]) : null,
+        };
+      })
       .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
   } catch {
     return [];
@@ -155,17 +171,19 @@ export function readDemoStorage(): StorageReadResult {
   } catch {
     return { kind: "invalid", raw, problem: "Veri geçerli JSON değil.", backup: backupRaw(storage, raw) };
   }
-  // Geçerli v1 veri: geçişten önce tek seferlik yedek zorunlu. Yedek alınamazsa geçiş yapılmaz;
-  // veri korunur ve kurtarma bildirimiyle kullanıcıya bildirilir (3 yedek sınırı aşılmaz).
-  if ((parsed as { schemaVersion?: unknown } | null)?.schemaVersion === 1 && findDemoStateV1Problem(parsed) === null) {
-    const backup = backupRaw(storage, raw, PRE_MIGRATION_SUFFIX);
+  // Geçerli eski şema (v1, v2) verisi: geçişten önce tek seferlik yedek zorunlu (ham metin, aynen).
+  // Yedek alınamazsa geçiş yapılmaz; veri korunur ve kurtarma bildirimiyle kullanıcıya bildirilir
+  // (3 yedek sınırı aşılmaz). Aynı içerik zaten yedekteyse ("exists") yeni yedek alınmaz.
+  const version = (parsed as { schemaVersion?: unknown } | null)?.schemaVersion;
+  const findOldProblem = typeof version === "number" ? VALID_OLD_VERSIONS[version] : undefined;
+  if (findOldProblem && findOldProblem(parsed) === null) {
+    const backup = backupRaw(storage, raw, preMigrationSuffix(version as number));
     if (backup === "limit" || backup === "failed") {
       return {
         kind: "invalid",
         raw,
         backup,
-        problem:
-          "Veriniz eski şemada (v1). Güncel sürüme geçirilmeden önce yedeklenmesi gerekiyor, ancak yedek alınamadı; geçiş yapılmadı ve veriniz olduğu gibi korunuyor.",
+        problem: `Veriniz eski şemada (v${String(version)}). Güncel sürüme geçirilmeden önce yedeklenmesi gerekiyor, ancak yedek alınamadı; geçiş yapılmadı ve veriniz olduğu gibi korunuyor.`,
       };
     }
   }

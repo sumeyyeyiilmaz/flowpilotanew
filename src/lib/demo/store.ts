@@ -184,7 +184,7 @@ function dispatchChanged(action: DemoAction | AgileAction): boolean {
 }
 
 /** Son eklenen kaydın kimliğini döndürmek için yardımcı. */
-function dispatchAndGetNewId<K extends "requests" | "analyses" | "requirements" | "workItems" | "sprints">(
+function dispatchAndGetNewId<K extends "analyses" | "requirements" | "workItems" | "sprints">(
   collection: K,
   action: DemoAction | AgileAction
 ): string | null {

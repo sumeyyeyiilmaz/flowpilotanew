@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { DemoStateV1 } from "@/lib/domain/types";
+import type { DemoStateV1, DemoStateV2 } from "@/lib/domain/types";
+import { seedRequests } from "@/test/seed-requests";
+import { V1_KEYS } from "./migrations";
 import { createSeedState } from "./seed";
 import {
   DEMO_BACKUP_PREFIX,
@@ -14,11 +16,13 @@ import {
   writeDemoStorage,
 } from "./storage";
 
-// Spec 0007 adım 1 — tarayıcı depolamasının karakterizasyonu (BR-9: veri silinmez, yedeklenir).
-const V1_KEYS = ["projects", "requests", "analyses", "requirements", "testCases", "testRuns", "defects"] as const;
+// Spec 0007 — tarayıcı depolaması (BR-9: veri silinmez, yedeklenir). Adım 1'de bugünkü davranış
+// sabitlendi; v3 ile v2 de geçiş öncesi yedekle güncel şemaya geçer.
+const seedV2 = (): DemoStateV2 => ({ ...createSeedState(), schemaVersion: 2, requests: seedRequests });
+const seedV2Raw = () => JSON.stringify(seedV2());
 
 function seedV1Raw(): string {
-  const s = createSeedState();
+  const s = seedV2();
   const v1 = { schemaVersion: 1, ...Object.fromEntries(V1_KEYS.map((k) => [k, s[k]])) } as DemoStateV1;
   return JSON.stringify(v1);
 }
@@ -33,6 +37,15 @@ function fillBackups(n: number) {
   for (let i = 0; i < n; i++) window.localStorage.setItem(`${DEMO_BACKUP_PREFIX}.2026-01-0${i + 1}T00:00:00.000Z`, `eski-${i}`);
 }
 
+function failWrites() {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("dolu", "QuotaExceededError");
+  });
+}
+
+const BLOCKED_V2 =
+  "Veriniz eski şemada (v2). Güncel sürüme geçirilmeden önce yedeklenmesi gerekiyor, ancak yedek alınamadı; geçiş yapılmadı ve veriniz olduğu gibi korunuyor.";
+
 beforeEach(() => window.localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
@@ -41,9 +54,10 @@ describe("readDemoStorage — temel durumlar", () => {
     expect(readDemoStorage()).toEqual({ kind: "empty" });
   });
 
-  it("geçerli güncel veri yedeksiz okunur", () => {
+  it("geçerli güncel (v3) veri geçişsiz ve yedeksiz okunur; ikinci okumada da yedek alınmaz (AC-6)", () => {
     const state = createSeedState();
     window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(state));
+    expect(readDemoStorage()).toEqual({ kind: "ok", state, migratedFrom: null });
     expect(readDemoStorage()).toEqual({ kind: "ok", state, migratedFrom: null });
     expect(backupEntries()).toEqual([]);
   });
@@ -72,9 +86,7 @@ describe("readDemoStorage — temel durumlar", () => {
 
   it("yedek yazılamazsa failed; ana veri değişmez", () => {
     window.localStorage.setItem(DEMO_STORAGE_KEY, "{bozuk");
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new DOMException("dolu", "QuotaExceededError");
-    });
+    failWrites();
     expect(readDemoStorage()).toMatchObject({ kind: "invalid", backup: "failed" });
     expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe("{bozuk");
   });
@@ -87,25 +99,89 @@ describe("readDemoStorage — temel durumlar", () => {
     expect(backupEntries().map(([, v]) => v)).toEqual([raw]);
   });
 
-  it("bilinmeyen şema sürümü kurtarmaya düşer, ham veri yedeklenir", () => {
-    const raw = JSON.stringify({ schemaVersion: 99 });
+  it.each([4, 99])("tanınmayan şema sürümü (%i) kurtarmaya düşer, ham veri yedeklenir (AC-5, G2)", (version) => {
+    const raw = JSON.stringify({ ...createSeedState(), schemaVersion: version });
     window.localStorage.setItem(DEMO_STORAGE_KEY, raw);
-    expect(readDemoStorage()).toMatchObject({ kind: "invalid", problem: "Desteklenmeyen şema sürümü (99).", backup: "created" });
+    expect(readDemoStorage()).toMatchObject({ kind: "invalid", problem: `Desteklenmeyen şema sürümü (${version}).`, backup: "created" });
+    expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe(raw);
+    expect(listBackups()).toMatchObject([{ preMigration: false, preMigrationFrom: null }]);
+  });
+
+  it("doğrulanamayan v2: geçiş öncesi yedek değil, bozuk veri yedeği alınır; ham veri korunur (AC-5)", () => {
+    const raw = JSON.stringify({ ...seedV2(), requests: [{ id: 1 }] });
+    window.localStorage.setItem(DEMO_STORAGE_KEY, raw);
+    expect(readDemoStorage()).toMatchObject({ kind: "invalid", raw, backup: "created" });
+    expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe(raw);
+    expect(listBackups()).toMatchObject([{ preMigration: false, preMigrationFrom: null }]);
+  });
+});
+
+describe("readDemoStorage — v2 → v3 geçişi ve geçiş öncesi yedek (AC-1, AC-2, AC-3, AC-6)", () => {
+  it("geçerli v2: ham metin tek geçiş öncesi yedeğe (-v2) yazılır, veri talepsiz geçirilir, ana veri değişmez", () => {
+    const raw = seedV2Raw();
+    window.localStorage.setItem(DEMO_STORAGE_KEY, raw);
+    const result = readDemoStorage();
+    expect(result).toMatchObject({ kind: "ok", migratedFrom: 2 });
+    if (result.kind === "ok") {
+      expect(result.state).not.toHaveProperty("requests");
+      expect(result.state).toEqual(createSeedState());
+    }
+    const backups = backupEntries();
+    expect(backups).toHaveLength(1);
+    expect(backups[0][0]).toMatch(/-gecis-oncesi-v2$/);
+    expect(backups[0][1]).toBe(raw);
+    expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe(raw);
+    expect(listBackups()[0]).toMatchObject({ key: backups[0][0], preMigration: true, preMigrationFrom: 2, size: raw.length });
+  });
+
+  it("aynı v2 içerik yeniden okununca (ör. başka sekme v2 yazdı) yeniden geçirilir ama ikinci yedek alınmaz", () => {
+    window.localStorage.setItem(DEMO_STORAGE_KEY, seedV2Raw());
+    readDemoStorage();
+    expect(readDemoStorage()).toMatchObject({ kind: "ok", migratedFrom: 2 });
+    expect(backupEntries()).toHaveLength(1);
+  });
+
+  it("tek karakter farklı v2 içerik ayrı bir geçiş öncesi yedek alır (G4: aynı içerik = aynı metin)", () => {
+    window.localStorage.setItem(DEMO_STORAGE_KEY, seedV2Raw());
+    readDemoStorage();
+    const changed = `${seedV2Raw().slice(0, -1)} }`;
+    window.localStorage.setItem(DEMO_STORAGE_KEY, changed);
+    expect(readDemoStorage()).toMatchObject({ kind: "ok", migratedFrom: 2 });
+    expect(backupEntries().map(([, v]) => v).sort()).toEqual([seedV2Raw(), changed].sort());
+  });
+
+  it("yedek sınırı doluyken v2 geçirilmez; veri ve yedekler aynı, sebep v2 ile bildirilir (AC-3)", () => {
+    fillBackups(MAX_BACKUPS);
+    const before = backupEntries();
+    const raw = seedV2Raw();
+    window.localStorage.setItem(DEMO_STORAGE_KEY, raw);
+    expect(readDemoStorage()).toEqual({ kind: "invalid", raw, backup: "limit", problem: BLOCKED_V2 });
+    expect(backupEntries()).toEqual(before);
+    expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe(raw);
+  });
+
+  it("geçiş öncesi yedek yazılamazsa v2 geçirilmez (failed, AC-3)", () => {
+    const raw = seedV2Raw();
+    window.localStorage.setItem(DEMO_STORAGE_KEY, raw);
+    failWrites();
+    expect(readDemoStorage()).toEqual({ kind: "invalid", raw, backup: "failed", problem: BLOCKED_V2 });
     expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe(raw);
   });
 });
 
-describe("readDemoStorage — v1 geçişi ve geçiş öncesi yedek", () => {
-  it("geçerli v1: ham metin geçiş öncesi yedeğe yazılır, veri bellekte geçirilir, ana veri değişmez", () => {
+describe("readDemoStorage — v1 geçişi ve geçiş öncesi yedek (AC-4)", () => {
+  it("geçerli v1: ham metin tek geçiş öncesi yedeğe (-v1) yazılır, veri talepsiz geçirilir, ana veri değişmez", () => {
     const raw = seedV1Raw();
     window.localStorage.setItem(DEMO_STORAGE_KEY, raw);
-    expect(readDemoStorage()).toMatchObject({ kind: "ok", migratedFrom: 1 });
+    const result = readDemoStorage();
+    expect(result).toMatchObject({ kind: "ok", migratedFrom: 1 });
+    if (result.kind === "ok") expect(result.state).not.toHaveProperty("requests");
     const backups = backupEntries();
     expect(backups).toHaveLength(1);
     expect(backups[0][0]).toMatch(/-gecis-oncesi-v1$/);
     expect(backups[0][1]).toBe(raw);
     expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe(raw);
-    expect(listBackups()[0]).toMatchObject({ key: backups[0][0], preMigration: true, size: raw.length });
+    expect(listBackups()[0]).toMatchObject({ key: backups[0][0], preMigration: true, preMigrationFrom: 1, size: raw.length });
   });
 
   it("aynı v1 içerik yeniden okununca ikinci yedek alınmaz", () => {
@@ -130,15 +206,19 @@ describe("readDemoStorage — v1 geçişi ve geçiş öncesi yedek", () => {
   it("geçiş öncesi yedek yazılamazsa v1 geçirilmez (failed)", () => {
     const raw = seedV1Raw();
     window.localStorage.setItem(DEMO_STORAGE_KEY, raw);
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new DOMException("dolu", "QuotaExceededError");
-    });
+    failWrites();
     expect(readDemoStorage()).toMatchObject({ kind: "invalid", raw, backup: "failed" });
     expect(window.localStorage.getItem(DEMO_STORAGE_KEY)).toBe(raw);
   });
 });
 
 describe("yedek listesi ve yazma", () => {
+  it("v1 → v2 döneminden kalan geçiş öncesi yedek aynen tanınır (G3)", () => {
+    const key = `${DEMO_BACKUP_PREFIX}.2026-05-01T10:00:00.000Z-gecis-oncesi-v1`;
+    window.localStorage.setItem(key, "eski-v1");
+    expect(listBackups()).toEqual([{ key, createdAt: "2026-05-01T10:00:00.000Z", size: 7, preMigration: true, preMigrationFrom: 1 }]);
+  });
+
   it("önceki sürümün tekil yedeği listede en sonda, zamanı bilinmez; yalnızca yedek anahtarları okunur/silinir", () => {
     window.localStorage.setItem(DEMO_BACKUP_PREFIX, "tekil");
     fillBackups(1);

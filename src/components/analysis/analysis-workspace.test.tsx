@@ -82,7 +82,7 @@ describe("AnalysisWorkspace — sunucuda oluşturulan talep için analiz (AC-6)"
     expect(created.sections.map((s: { title: string }) => s.title)).toEqual(
       DEFAULT_SECTIONS_BY_REQUEST_TYPE.change.map((p) => p.title)
     );
-    expect(stored.requests).not.toContainEqual(expect.objectContaining({ id: "srv-001" }));
+    expect(stored).not.toHaveProperty("requests"); // depoda talep kopyası yok (spec 0007)
     unmount();
 
     // Talepler ekranında bu talebin analiz sayısı 1 (analiz sayıları tarayıcıdan, talep kimliğiyle).

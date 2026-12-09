@@ -35,7 +35,10 @@ export function downloadCurrentData(): boolean {
 export function downloadBackup(backup: BackupInfo): boolean {
   const raw = demoActions.readBackup(backup.key);
   if (!raw) return false;
-  const stamp = (backup.createdAt ? fileStamp(backup.createdAt) : "onceki-surum") + (backup.preMigration ? "-gecis-oncesi-v1" : "");
+  // Dosya adı yedeğin hangi şemadan alındığını gösterir (spec 0007): …-gecis-oncesi-v1 / -v2.
+  const stamp =
+    (backup.createdAt ? fileStamp(backup.createdAt) : "onceki-surum") +
+    (backup.preMigrationFrom !== null ? `-gecis-oncesi-v${backup.preMigrationFrom}` : "");
   saveFile(raw, `flowpilot-demo-YEDEK-${stamp}.json`);
   return true;
 }

@@ -10,19 +10,12 @@ const BACKEND_SEED = new URL(
   import.meta.url,
 );
 
-// Spec 0004, AC-2 (frontend tarafı): talepler için aynı eşlik.
+// Backend'in başlangıç talepleri (spec 0004). Tarayıcı verisi talep içermez (spec 0007); aşağıdaki
+// bağlantı eşliği testi başlangıç verisinin bu taleplere işaret ettiğini denetler.
 const BACKEND_REQUEST_SEED = new URL(
   "../../../backend/src/FlowPilot.Api/Infrastructure/Seed/requests.json",
   import.meta.url,
 );
-
-describe("backend talep seed'i", () => {
-  it("frontend seed'indeki taleplerle alan alan ve sırasıyla aynıdır", () => {
-    const backendRequests: unknown = JSON.parse(readFileSync(BACKEND_REQUEST_SEED, "utf8"));
-
-    expect(backendRequests).toStrictEqual(createSeedState().requests);
-  });
-});
 
 describe("backend proje seed'i", () => {
   it("frontend seed'indeki projelerle alan alan ve sırasıyla aynıdır", () => {
