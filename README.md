@@ -146,7 +146,7 @@ npm ci
 npm run dev
 ```
 
-Uygulama http://localhost:3000 adresinde açılır. İlk açılışta sentetik demo verisiyle başlar; yapılan değişiklikler tarayıcıda saklanır. Başlangıç verisine dönmek için sol menünün altındaki **Demo verisini sıfırla** düğmesi kullanılabilir.
+Uygulama http://localhost:3000 adresinde açılır (sunucu yalnızca bu makinenin loopback adresine bağlanır, ağdan erişilmez; `127.0.0.1` mi `[::1]` mi olacağı işletim sistemine bağlıdır — her zaman `http://localhost:3000` kullanın, `docs/security.md`). İlk açılışta sentetik demo verisiyle başlar; yapılan değişiklikler tarayıcıda saklanır. Başlangıç verisine dönmek için sol menünün altındaki **Demo verisini sıfırla** düğmesi kullanılabilir.
 
 ### Backend (Projeler ekranları için)
 
@@ -161,8 +161,10 @@ ASPNETCORE_ENVIRONMENT=Development Database__Password=<.env'deki parola> \
   dotnet run --project src/FlowPilot.Api   # http://localhost:5080 — açılışta migration + seed
 ```
 
-Talepler API'si de hazırdır (`/api/requests` — liste, detay, oluşturma, düzenleme, durum; spec 0004);
-Talepler ekranı henüz tarayıcı verisini kullanır.
+Talepler API'si de hazırdır (`/api/requests` — liste, detay, oluşturma, düzenleme, durum; spec 0004).
+Talepler ekranı talepleri bu API'den okur ve oluşturma/düzenlemeyi ona kaydeder (spec 0005); API
+kapalıyken ekran "Talepler yüklenemedi" gösterir. Talebe bakan diğer ekranlar henüz tarayıcı verisini
+kullanır.
 
 API başka bir adresteyse frontend için `FLOWPILOT_API_URL` ortam değişkenini verin (varsayılan
 `http://localhost:5080`; `127.0.0.1` değil — backend yalnızca `localhost` Host başlığını kabul eder).

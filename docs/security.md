@@ -17,6 +17,9 @@
   döner. Stack trace, SQL veya iç ayrıntı yanıta girmez (geliştirme ortamı dahil yanıtta değil, logda).
 - **Kapalı varsayılan:** API yalnızca `localhost`'a bağlanır; CORS yalnızca yerel frontend
   kaynağına izin verir. Kimlik doğrulama ADR'si olmadan dışarı açılmaz (ADR 0001, madde 5).
+- **Next sunucusu da yalnızca `localhost`'a bağlanır** (`npm run dev` / `npm run start` → `-H localhost`):
+  sunucu eylemleri (ör. `src/app/talepler/actions.ts`) API'ye yazar; Next ağa açılırsa yalnızca
+  `localhost`'taki API dolaylı olarak ağdan yazılabilir hale gelir. `-H` kaldırılmaz — spec 0005 review M-1.
 
 ## Secrets
 - Secrets never enter the repo, specs, prompts, or chat. `.env` is gitignored; provide `.env.example`.
