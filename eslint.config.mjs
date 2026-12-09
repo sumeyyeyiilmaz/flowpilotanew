@@ -69,6 +69,22 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // Kural 3 — ui yalnızca components/ui ve lib/utils import eder (paketler serbest).
+    files: ["src/components/ui/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": restrictImports(
+        {
+          regex: "^@/(?!components/ui(/|$)|lib/utils$)",
+          message: rule(3, "src/components/ui yalnızca components/ui ve lib/utils import eder."),
+        },
+        {
+          regex: "^\\.\\./(?!\\.\\./lib/utils$)",
+          message: rule(3, "src/components/ui yalnızca components/ui ve lib/utils import eder."),
+        }
+      ),
+    },
+  },
 ]);
 
 export default eslintConfig;

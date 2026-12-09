@@ -129,3 +129,33 @@ describe("kural 2 — domain yalnızca kendi içinden import eder, tarayıcı AP
     await expectAllowed(file, `${code}\nexport const b = 1;\n`);
   });
 });
+
+describe("kural 3 — ui yalnızca components/ui ve lib/utils import eder (CB-3)", () => {
+  const file = `src/components/ui/${SAMPLE}.tsx`;
+
+  it.each([
+    'import { a } from "@/components/common/x";',
+    'import { a } from "@/components/requests/request-list";',
+    'import { a } from "@/components/layout/x";',
+    'import { a } from "@/lib/demo/store";',
+    'import type { A } from "@/lib/domain/types";',
+    'import { a } from "@/lib/utils-disi";',
+    'import { a } from "@/app/layout";',
+    'import { a } from "../common/x";',
+    'import { a } from "../../lib/demo/store";',
+    'export { a } from "@/components/agile/x";',
+  ])(`${file}: %s → hata`, async (code) => {
+    await expectForbidden(file, `${code}\nexport const b = 1;\n`, 3);
+  });
+
+  it.each([
+    'import { Button } from "@/components/ui/button";',
+    'import { Button } from "./button";',
+    'import { cn } from "@/lib/utils";',
+    'import { cn } from "../../lib/utils";',
+    'import { cva } from "class-variance-authority";',
+    'import * as React from "react";',
+  ])(`${file}: %s → izinli`, async (code) => {
+    await expectAllowed(file, `${code}\nexport const b = 1;\n`);
+  });
+});
