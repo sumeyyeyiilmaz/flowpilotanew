@@ -4,7 +4,7 @@
  * - Tamamlanan sprintlerde puanlar değişmez özetten (summary) okunur; geçmiş korunur.
  * - Gün sınırları Europe/Istanbul saat dilimine göre belirlenir.
  */
-import { SPRINT_BOARD_STATUSES, type DemoState, type Sprint, type SprintStatus, type WorkItem } from "../domain/types";
+import { SPRINT_BOARD_STATUSES, type DemoState, type Sprint, type SprintStatus, type WorkItem, type WorkRequest } from "../domain/types";
 
 // Kural yardımcıları reducer ile aynı kaynaktan gelir (ekranlar kuralları yeniden yazmaz).
 export {
@@ -58,9 +58,9 @@ export function getProjectSprintsByStatus(s: DemoState, projectId: string, statu
 export const getAssignableSprints = (s: DemoState, projectId: string) =>
   getProjectSprints(s, projectId).filter((sp) => sp.status !== "Tamamlandı");
 
-/** Projeye ait gereksinimler (talep üzerinden). */
-export function getProjectRequirements(s: DemoState, projectId: string) {
-  const requestIds = new Set(s.requests.filter((r) => r.projectId === projectId).map((r) => r.id));
+/** Projeye ait gereksinimler (sunucudaki talepler üzerinden — spec 0006). */
+export function getProjectRequirements(s: DemoState, requests: readonly WorkRequest[], projectId: string) {
+  const requestIds = new Set(requests.filter((r) => r.projectId === projectId).map((r) => r.id));
   return s.requirements.filter((r) => requestIds.has(r.requestId));
 }
 
@@ -173,27 +173,14 @@ export const getWorkItemsByRequest = (s: DemoState, requestId: string) =>
 
 export const getWorkItemForDefect = (s: DemoState, defectId: string) => s.workItems.find((w) => w.defectId === defectId);
 
-/** Projeye ait ve henüz bir işe bağlanmamış hata kayıtları ("Hata" işi oluşturmak için). */
-export function getUnlinkedDefectsForProject(s: DemoState, projectId: string) {
+/** Projeye ait (sunucudaki talepler üzerinden) ve henüz bir işe bağlanmamış hata kayıtları ("Hata" işi oluşturmak için). */
+export function getUnlinkedDefectsForProject(s: DemoState, requests: readonly WorkRequest[], projectId: string) {
   const linked = new Set(s.workItems.flatMap((w) => (w.defectId ? [w.defectId] : [])));
   return s.defects.filter((d) => {
     if (linked.has(d.id) || !d.requirementId) return false;
     const requirement = s.requirements.find((r) => r.id === d.requirementId);
-    return !!requirement && s.requests.find((q) => q.id === requirement.requestId)?.projectId === projectId;
+    return !!requirement && requests.find((q) => q.id === requirement.requestId)?.projectId === projectId;
   });
-}
-
-/** İşin izlenebilirlik zinciri. */
-export function getTraceForWorkItem(s: DemoState, workItemId: string) {
-  const item = getWorkItem(s, workItemId);
-  if (!item) return undefined;
-  return {
-    request: item.requestId ? s.requests.find((r) => r.id === item.requestId) : undefined,
-    analysis: item.analysisId ? s.analyses.find((a) => a.id === item.analysisId) : undefined,
-    requirements: s.requirements.filter((r) => item.requirementIds.includes(r.id)),
-    defect: item.defectId ? s.defects.find((d) => d.id === item.defectId) : undefined,
-    sprint: item.sprintId ? getSprint(s, item.sprintId) : undefined,
-  };
 }
 
 /* ------------------------------------------------------------------ */

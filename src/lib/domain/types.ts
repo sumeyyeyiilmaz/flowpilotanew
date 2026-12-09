@@ -322,7 +322,7 @@ export type DailyScrumEntry = {
 /* Demo durumu                                                         */
 /* ------------------------------------------------------------------ */
 
-export const DEMO_SCHEMA_VERSION = 2;
+export const DEMO_SCHEMA_VERSION = 3;
 
 /** Şema v1 (Agile modülünden önce). Geçiş (migration) için korunur. */
 export type DemoStateV1 = {
@@ -336,10 +336,19 @@ export type DemoStateV1 = {
   defects: Defect[];
 };
 
-export type DemoState = Omit<DemoStateV1, "schemaVersion"> & {
-  schemaVersion: typeof DEMO_SCHEMA_VERSION;
+/** Şema v2 (Agile eklendi; talepler hâlâ tarayıcıda). Geçiş (migration) için korunur. */
+export type DemoStateV2 = Omit<DemoStateV1, "schemaVersion"> & {
+  schemaVersion: 2;
   teamMembers: TeamMember[];
   workItems: WorkItem[];
   sprints: Sprint[];
   dailyScrums: DailyScrumEntry[];
+};
+
+/**
+ * Güncel şema (v3): talepler tarayıcıda saklanmaz, sunucudadır (spec 0007). Analiz, gereksinim
+ * ve iş kayıtları sunucudaki taleplere talep kimliğiyle bağlanır.
+ */
+export type DemoState = Omit<DemoStateV2, "schemaVersion" | "requests"> & {
+  schemaVersion: typeof DEMO_SCHEMA_VERSION;
 };

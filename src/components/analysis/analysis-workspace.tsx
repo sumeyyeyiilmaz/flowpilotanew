@@ -2,20 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, FileText, Info, Plus, X } from "lucide-react";
+import { LoadError } from "@/components/common/load-error";
 import { SaveNotice } from "@/components/common/save-notice";
 import { AnalysisStatusBadge, RequestStatusBadge, RequestTypeBadge } from "@/components/common/status-badges";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  getAnalysesByRequest,
-  getProject,
-  getRequest,
-  getRequirementsByAnalysis,
-  getRequirementsByRequest,
-} from "@/lib/demo/selectors";
+import { getAnalysesByRequest, getRequirementsByAnalysis, getRequirementsByRequest } from "@/lib/demo/selectors";
 import { useDemoHydrated, useDemoState } from "@/lib/demo/store";
+import type { Project, WorkRequest } from "@/lib/domain/types";
 import { formatShortDate } from "@/lib/format";
 import { analysisHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -26,9 +22,26 @@ import { RequirementsPanel } from "./requirements-panel";
 
 const MISSING_ANALYSIS_WARNING = "analiz-bulunamadi";
 
-export function AnalysisWorkspace() {
+/**
+ * Seçim yalnızca adresi eşitler: `router.replace` sunucu bileşenini (talep okuması) yeniden çalıştırır,
+ * `history.replaceState` çalıştırmaz; Next bunu `useSearchParams` ile eşitler (spec 0006 review M-1).
+ */
+function replaceQuery(href: string) {
+  window.history.replaceState(null, "", href);
+}
+
+/**
+ * Bağlantıdaki talep sunucudan (spec 0006): `ok` talep ve projesi (proje sunucuda yoksa `null`),
+ * `not-found` talep sunucuda yok veya bağlantıda talep yok, `error` sunucudan okunamadı.
+ */
+export type AnalysisData =
+  | { kind: "ok"; request: WorkRequest; project: Project | null }
+  | { kind: "not-found" }
+  | { kind: "error" };
+
+/** Talep sunucudan prop olarak gelir; analiz ve gereksinimler tarayıcıdaki kayıtlardan (spec 0006). */
+export function AnalysisWorkspace({ data }: { data: AnalysisData }) {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const state = useDemoState();
   const hydrated = useDemoHydrated();
 
@@ -36,10 +49,9 @@ export function AnalysisWorkspace() {
   const [reqDialog, setReqDialog] = useState<RequirementDialogState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const requestId = searchParams.get("talep") ?? "";
   const analysisParam = searchParams.get("analiz");
   const missingAnalysisWarning = searchParams.get("uyari") === MISSING_ANALYSIS_WARNING;
-  const request = requestId ? getRequest(state, requestId) : undefined;
+  const request = data.kind === "ok" ? data.request : undefined;
   const analyses = request ? getAnalysesByRequest(state, request.id) : [];
   const fallbackAnalysisId = analyses[0]?.id;
 
@@ -50,20 +62,18 @@ export function AnalysisWorkspace() {
   const resolvedRequestId = request?.id;
   useEffect(() => {
     if (!invalidAnalysisParam || !resolvedRequestId) return;
-    router.replace(`${analysisHref(resolvedRequestId, fallbackAnalysisId)}&uyari=${MISSING_ANALYSIS_WARNING}`, {
-      scroll: false,
-    });
-  }, [invalidAnalysisParam, resolvedRequestId, fallbackAnalysisId, router]);
+    replaceQuery(`${analysisHref(resolvedRequestId, fallbackAnalysisId)}&uyari=${MISSING_ANALYSIS_WARNING}`);
+  }, [invalidAnalysisParam, resolvedRequestId, fallbackAnalysisId]);
 
+  if (data.kind === "error") return <LoadError message="Talep yüklenemedi" />;
   if (!request) {
-    // Kullanıcının oluşturduğu talepler tarayıcı verisi yüklenince görünür.
-    if (!hydrated) return <div className="h-64 animate-pulse rounded-xl bg-muted" aria-busy="true" />;
+    // Sunucuda olmayan talebe bağlı tarayıcı kayıtları silinmez (spec 0006, clarify 2).
     return (
       <Card>
         <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
           <p className="font-medium">Talep bulunamadı</p>
           <p className="max-w-md text-sm text-muted-foreground">
-            Bağlantıdaki talep bu tarayıcının demo verisinde yok. Demo verisi sıfırlanmış olabilir.
+            Bağlantıdaki talep sunucuda yok. Silinmiş ya da bağlantı hatalı olabilir.
           </p>
           <Button asChild variant="outline">
             <Link href="/talepler">Taleplere dön</Link>
@@ -73,12 +83,12 @@ export function AnalysisWorkspace() {
     );
   }
 
-  const project = getProject(state, request.projectId);
+  const project = data.kind === "ok" ? data.project : null;
   const selected = analyses.find((a) => a.id === analysisParam) ?? analyses[0];
   const requirements = selected ? getRequirementsByAnalysis(state, selected.id) : [];
   const requestRequirementCount = getRequirementsByRequest(state, request.id).length;
 
-  const select = (analysisId: string) => router.replace(analysisHref(request.id, analysisId), { scroll: false });
+  const select = (analysisId: string) => replaceQuery(analysisHref(request.id, analysisId));
 
   return (
     <div className="flex flex-col gap-6">
@@ -119,7 +129,7 @@ export function AnalysisWorkspace() {
           </span>
           <button
             type="button"
-            onClick={() => router.replace(analysisHref(request.id, selected?.id), { scroll: false })}
+            onClick={() => replaceQuery(analysisHref(request.id, selected?.id))}
             aria-label="Uyarıyı kapat"
             className="rounded p-0.5 outline-none hover:bg-sky-500/15 focus-visible:ring-3 focus-visible:ring-ring/50"
           >

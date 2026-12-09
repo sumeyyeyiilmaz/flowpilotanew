@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { DemoState, Sprint, SprintStatus, WorkItem } from "../domain/types";
-import { agileReducer, sprintStartBlocker, workItemDeleteBlocker, type WorkItemChanges } from "./agile-reducer";
+import { agileReducer, sprintStartBlocker, toRequestProjects, workItemDeleteBlocker, type WorkItemChanges } from "./agile-reducer";
 import type { ActionMeta } from "./reducer";
 import { createSeedState } from "./seed";
+import { seedRequests } from "@/test/seed-requests";
 
 // Seed (agile-seed.ts): prj-101 → spr-001, spr-002 Tamamlandı · spr-003 Aktif · spr-004 Planlandı;
 // prj-104 → spr-005 Planlandı.
@@ -72,7 +73,7 @@ const item = (s: DemoState, id: string): WorkItem => {
 };
 
 const update = (s: DemoState, workItemId: string, changes: WorkItemChanges) =>
-  agileReducer(s, { type: "workItem/update", meta, workItemId, changes });
+  agileReducer(s, { type: "workItem/update", meta, workItemId, changes, requestProjects: toRequestProjects(seedRequests) });
 
 const remove = (s: DemoState, workItemId: string) => agileReducer(s, { type: "workItem/delete", meta, workItemId });
 
@@ -167,5 +168,94 @@ describe("BR-6 — tamamlanmış sprintteki işler kilitlidir", () => {
 
     expect(next.workItems.some((w) => w.id === "pbi-013")).toBe(false);
     expect(next.workItems).toHaveLength(state.workItems.length - 1);
+  });
+});
+
+// Spec 0006 — BR-2 sunucudaki taleplerin projesiyle denetlenir (AC-9); talepler okunamazken (null)
+// yeni bağlantı kurulamaz, değişmeyen bağlantı korunur (AC-10, G1, G2).
+describe("BR-2 — sunucu talepleriyle bağlantı denetimi (spec 0006)", () => {
+  const newItem = {
+    projectId: "prj-101", type: "Story" as const, title: "Yeni iş", description: "",
+    storyPoints: null, assigneeId: null,
+  };
+  const seedMap = toRequestProjects(seedRequests);
+  const createWith = (s: DemoState, links: Partial<typeof newItem> & Record<string, unknown>, requestProjects: Record<string, string> | null) =>
+    agileReducer(s, { type: "workItem/create", meta, input: { ...newItem, ...links }, requestProjects });
+  const updateWith = (s: DemoState, workItemId: string, changes: WorkItemChanges, requestProjects: Record<string, string> | null) =>
+    agileReducer(s, { type: "workItem/update", meta, workItemId, changes, requestProjects });
+  const created = (s: DemoState, next: DemoState) => next.workItems.length === s.workItems.length + 1;
+
+  it("AC-9: yalnızca sunucuda bulunan talebe bağlı iş oluşturulur", () => {
+    const state = createSeedState();
+    const next = createWith(state, { requestId: "srv-001" }, { ...seedMap, "srv-001": "prj-101" });
+    expect(created(state, next)).toBe(true);
+    expect(next.workItems.at(-1)?.requestId).toBe("srv-001");
+  });
+
+  it("AC-9: başka projenin talebine bağlama reddedilir", () => {
+    const state = createSeedState();
+    expect(createWith(state, { requestId: "tlp-003" }, seedMap)).toBe(state); // tlp-003 → prj-104
+  });
+
+  it("AC-9: talebin projesi tarayıcı kopyasından değil sunucudan okunur", () => {
+    const state = createSeedState(); // tarayıcıda tlp-001 → prj-101
+    const serverMoved = { ...seedMap, "tlp-001": "prj-104" };
+    expect(createWith(state, { requestId: "tlp-001" }, serverMoved)).toBe(state);
+    expect(createWith(state, { requestId: "tlp-001", analysisId: "anl-001", requirementIds: ["req-001"] }, seedMap)).not.toBe(state);
+    expect(createWith(state, { analysisId: "anl-001" }, serverMoved)).toBe(state);
+    expect(createWith(state, { requirementIds: ["req-001"] }, serverMoved)).toBe(state);
+  });
+
+  it("AC-10: talepler okunamazken talep, analiz veya gereksinim bağlantısı reddedilir; bağlantısız iş oluşturulur", () => {
+    const state = createSeedState();
+    expect(createWith(state, { requestId: "tlp-001" }, null)).toBe(state);
+    expect(createWith(state, { analysisId: "anl-001" }, null)).toBe(state);
+    expect(createWith(state, { requirementIds: ["req-001"] }, null)).toBe(state);
+    expect(created(state, createWith(state, {}, null))).toBe(true);
+  });
+
+  it("AC-10: talepler okunamazken gereksinime bağlı hata kaydıyla Hata işi oluşturulmaz", () => {
+    const state = { ...createSeedState(), defects: [...createSeedState().defects, { id: "bug-test", code: "BUG-900", title: "Test", severity: "Orta" as const, status: "Açık" as const, requirementId: "req-001", createdAt: meta.now }] };
+    expect(createWith(state, { type: "Hata", defectId: "bug-test" } as never, null)).toBe(state);
+    expect(created(state, createWith(state, { type: "Hata", defectId: "bug-test" } as never, seedMap))).toBe(true);
+  });
+
+  it("G2: talepler okunamazken bağlantılı iş düzenlenir, bağlantıları değişmeden kalır", () => {
+    const state = createSeedState();
+    const before = item(state, "pbi-010"); // tlp-001, req-001 + req-002
+    const links = { requestId: before.requestId ?? null, analysisId: before.analysisId ?? null, requirementIds: before.requirementIds };
+    const next = updateWith(state, "pbi-010", { title: "Yeni başlık", ...links }, null);
+    expect(item(next, "pbi-010")).toMatchObject({ title: "Yeni başlık", requestId: "tlp-001", requirementIds: ["req-001", "req-002"] });
+  });
+
+  it("G2: talepler okunamazken Hata işinin değişmeyen hata bağlantısı korunur", () => {
+    const state = withSprintStatus(createSeedState(), "spr-003", "Planlandı");
+    const before = item(state, "pbi-008");
+    const links = { requestId: before.requestId ?? null, analysisId: before.analysisId ?? null, requirementIds: before.requirementIds };
+    const next = updateWith(state, "pbi-008", { title: "Yeni başlık", type: "Hata", defectId: "bug-001", ...links }, null);
+    expect(item(next, "pbi-008")).toMatchObject({ title: "Yeni başlık", defectId: "bug-001", requestId: "tlp-002" });
+  });
+
+  it("G2: talepler okunamazken talep bağlantısını değiştirmek veya gereksinim eklemek reddedilir", () => {
+    const state = createSeedState();
+    expect(updateWith(state, "pbi-012", { requestId: "tlp-002" }, null)).toBe(state);
+    expect(updateWith(state, "pbi-010", { requestId: "tlp-001", requirementIds: ["req-001", "req-002", "req-003"] }, null)).toBe(state);
+    expect(updateWith(state, "pbi-013", { requestId: "tlp-001" }, null)).toBe(state);
+  });
+
+  it("G1: sunucuda bulunmayan talebe bağlı iş düzenlenir; bağlantı korunur, yeni gereksinim eklenemez", () => {
+    const state = createSeedState();
+    const withoutTlp001 = Object.fromEntries(Object.entries(seedMap).filter(([id]) => id !== "tlp-001"));
+    const next = updateWith(state, "pbi-010", { title: "Yeni başlık", requestId: "tlp-001", analysisId: null, requirementIds: ["req-001", "req-002"] }, withoutTlp001);
+    expect(item(next, "pbi-010")).toMatchObject({ title: "Yeni başlık", requestId: "tlp-001", requirementIds: ["req-001", "req-002"] });
+    expect(updateWith(state, "pbi-010", { requestId: "tlp-001", requirementIds: ["req-001", "req-002", "req-003"] }, withoutTlp001)).toBe(state);
+    // Yetim talep yeni bağlantı olarak seçilemez.
+    expect(updateWith(state, "pbi-013", { requestId: "tlp-001" }, withoutTlp001)).toBe(state);
+  });
+
+  it("G1: talep bağlantısı değişince eski bağlantılar da yeniden denetlenir", () => {
+    const state = createSeedState();
+    // pbi-010 tlp-001'den tlp-002'ye geçerken req-001/req-002 (tlp-001) kalamaz.
+    expect(updateWith(state, "pbi-010", { requestId: "tlp-002", requirementIds: ["req-001"] }, seedMap)).toBe(state);
   });
 });

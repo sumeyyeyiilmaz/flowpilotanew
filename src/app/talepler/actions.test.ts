@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createSeedState } from "@/lib/demo/seed";
+import { seedRequests } from "@/test/seed-requests";
 
 // Spec 0005 — sunucu eylemleri: API'yi çağırır, başarıda ekranı yeniler (AC-7, AC-8, AC-9, AC-10).
 const refresh = vi.fn();
@@ -9,7 +9,6 @@ vi.mock("@/lib/api/requests", () => api);
 
 const { createRequestAction, updateRequestAction } = await import("./actions");
 
-const seed = createSeedState();
 const input = {
   projectId: "prj-101",
   type: "new" as const,
@@ -29,7 +28,7 @@ beforeEach(() => {
 
 describe("createRequestAction", () => {
   it("başarıda sunucunun kimlik ve kodunu döndürür ve ekranı yeniler", async () => {
-    api.createRequest.mockResolvedValue({ kind: "ok", data: { ...seed.requests[0], id: "srv-1", code: "TLP-007" } });
+    api.createRequest.mockResolvedValue({ kind: "ok", data: { ...seedRequests[0], id: "srv-1", code: "TLP-007" } });
     expect(await createRequestAction(input)).toEqual({ kind: "ok", id: "srv-1", code: "TLP-007" });
     expect(api.createRequest).toHaveBeenCalledWith(input);
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -47,11 +46,11 @@ describe("createRequestAction", () => {
 
 describe("updateRequestAction", () => {
   it("kimlik ve değişikliklerle çağırır; başarıda ekranı yeniler", async () => {
-    api.updateRequest.mockResolvedValue({ kind: "ok", data: seed.requests[1] });
+    api.updateRequest.mockResolvedValue({ kind: "ok", data: seedRequests[1] });
     expect(await updateRequestAction("tlp-002", { title: "Yeni başlık" })).toEqual({
       kind: "ok",
-      id: seed.requests[1].id,
-      code: seed.requests[1].code,
+      id: seedRequests[1].id,
+      code: seedRequests[1].code,
     });
     expect(api.updateRequest).toHaveBeenCalledWith("tlp-002", { title: "Yeni başlık" });
     expect(refresh).toHaveBeenCalledTimes(1);

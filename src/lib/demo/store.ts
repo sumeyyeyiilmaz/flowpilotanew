@@ -23,9 +23,7 @@ import {
   type RequirementChanges,
   type DemoAction,
   type NewAnalysisInput,
-  type NewRequestInput,
   type NewRequirementInput,
-  type RequestChanges,
 } from "./reducer";
 import {
   agileReducer,
@@ -34,6 +32,7 @@ import {
   type DailyScrumInput,
   type NewSprintInput,
   type NewWorkItemInput,
+  type RequestProjects,
   type SprintChanges,
   type WorkItemChanges,
 } from "./agile-reducer";
@@ -185,7 +184,7 @@ function dispatchChanged(action: DemoAction | AgileAction): boolean {
 }
 
 /** Son eklenen kaydın kimliğini döndürmek için yardımcı. */
-function dispatchAndGetNewId<K extends "requests" | "analyses" | "requirements" | "workItems" | "sprints">(
+function dispatchAndGetNewId<K extends "analyses" | "requirements" | "workItems" | "sprints">(
   collection: K,
   action: DemoAction | AgileAction
 ): string | null {
@@ -228,20 +227,6 @@ export function useDemoHydrated(): boolean {
 /* ------------------------------------------------------------------ */
 
 export const demoActions = {
-  /** Yeni talep oluşturur; oluşan talebin kimliğini ve kodunu döndürür. */
-  createRequest(input: NewRequestInput): { id: string; code: string } | null {
-    const id = dispatchAndGetNewId("requests", { type: "request/create", meta: createMeta(), input });
-    const created = id ? getClientState().requests.find((r) => r.id === id) : undefined;
-    return created ? { id: created.id, code: created.code } : null;
-  },
-
-  /** Talebi günceller; değişiklik uygulandıysa true döndürür. */
-  updateRequest(requestId: string, changes: RequestChanges): boolean {
-    const before = getClientState();
-    dispatch({ type: "request/update", meta: createMeta(), requestId, changes });
-    return getClientState() !== before;
-  },
-
   /** Yeni analiz oluşturur; önceki analizler korunur. Oluşan analizin kimliğini döndürür. */
   createAnalysis(input: NewAnalysisInput): string | null {
     return dispatchAndGetNewId("analyses", { type: "analysis/create", meta: createMeta(), input });
@@ -282,12 +267,12 @@ export const demoActions = {
   /* ---------------- Agile / Sprint ---------------- */
 
   /** Product Backlog'a yeni iş alır; oluşan işin kimliğini döndürür (geçersizse null). */
-  createWorkItem(input: NewWorkItemInput): string | null {
-    return dispatchAndGetNewId("workItems", { type: "workItem/create", meta: createMeta(), input });
+  createWorkItem(input: NewWorkItemInput, requestProjects: RequestProjects): string | null {
+    return dispatchAndGetNewId("workItems", { type: "workItem/create", meta: createMeta(), input, requestProjects });
   },
 
-  updateWorkItem(workItemId: string, changes: WorkItemChanges): boolean {
-    return dispatchChanged({ type: "workItem/update", meta: createMeta(), workItemId, changes });
+  updateWorkItem(workItemId: string, changes: WorkItemChanges, requestProjects: RequestProjects): boolean {
+    return dispatchChanged({ type: "workItem/update", meta: createMeta(), workItemId, changes, requestProjects });
   },
 
   rankWorkItem(workItemId: string, direction: "up" | "down"): boolean {

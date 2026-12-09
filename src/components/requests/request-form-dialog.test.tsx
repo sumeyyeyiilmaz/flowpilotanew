@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_CHANGE_DETAILS, EMPTY_NEW_WORK_DETAILS } from "@/lib/demo/reducer";
 import { createSeedState } from "@/lib/demo/seed";
 import type { Project, WorkRequest } from "@/lib/domain/types";
+import { seedRequests } from "@/test/seed-requests";
 
 // Spec 0005 — talep formu sunucu eylemleriyle kaydeder (AC-3, AC-7–AC-10).
 const actions = { createRequestAction: vi.fn(), updateRequestAction: vi.fn() };
@@ -13,7 +14,7 @@ const { RequestFormDialog, SAVE_ERROR } = await import("./request-form-dialog");
 const seed = createSeedState();
 const serverProject: Project = { ...seed.projects[0], id: "prj-900", code: "PRJ-900", name: "Yalnızca sunucuda" };
 const projects = [...seed.projects, serverProject];
-const editing = seed.requests.find((r) => r.type === "new")!;
+const editing = seedRequests.find((r) => r.type === "new")!;
 
 const onSaved = vi.fn();
 const onOpenChange = vi.fn();

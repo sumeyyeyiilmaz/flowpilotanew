@@ -8,7 +8,7 @@ import { SaveNotice } from "@/components/common/save-notice";
 import { PageHeader } from "@/components/layout/page-header";
 import { getActiveSprint, getBacklog } from "@/lib/demo/agile-selectors";
 import { useDemoState } from "@/lib/demo/store";
-import type { Sprint, WorkItem } from "@/lib/domain/types";
+import type { Sprint, WorkItem, WorkRequest } from "@/lib/domain/types";
 import { sprintMetricsHref, sprintPlanningHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { BacklogPanel } from "./backlog-panel";
@@ -18,7 +18,8 @@ import { agileSelectClass, WorkItemDialog } from "./work-item-dialog";
 
 type Message = { kind: "ok" | "error"; text: string } | null;
 
-export function PlanningWorkspace() {
+/** Talepler sunucudan prop olarak gelir (spec 0006); `null` = okunamadı, iş formunda bağlantılar devre dışı. */
+export function PlanningWorkspace({ requests }: { requests: WorkRequest[] | null }) {
   const state = useDemoState();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -100,6 +101,7 @@ export function PlanningWorkspace() {
         onOpenChange={(open) => setItemDialog((d) => ({ ...d, open }))}
         projectId={projectId}
         item={itemDialog.item}
+        requests={requests}
         onSaved={(text) => { setItemDialog({ open: false, item: null }); notify("ok", text); }}
       />
       <SprintDialog

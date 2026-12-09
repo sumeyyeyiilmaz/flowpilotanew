@@ -2,6 +2,8 @@
  * Demo verisinin yapısal doğrulaması (saf fonksiyonlar).
  *
  * - v1 koleksiyonları (proje … hata) ve v2 ile eklenen Agile koleksiyonları ayrı doğrulanır.
+ * - v3 (güncel) talep içermez (spec 0007); v1 ve v2 talepli doğrulanır (geçiş öncesi).
+ *   Güncel veride talep alanı varsa doğrulamada yok sayılır (geçiş onu ayıklar).
  * - Kayıt yapısının yanında koleksiyonlar arası kurallar da kontrol edilir
  *   (ör. Daily Scrum tekilliği, Hata işi ↔ Defect bağının tekilliği).
  * - Sorun varsa okunabilir bir açıklama döndürülür; tarayıcı depolaması bu açıklamayla
@@ -25,6 +27,7 @@ import {
   WORK_ITEM_TYPES,
   type DemoState,
   type DemoStateV1,
+  type DemoStateV2,
 } from "../domain/types";
 
 type Rec = Record<string, unknown>;
@@ -141,6 +144,16 @@ const V1_VALIDATORS = {
   defects: isDefect,
 } satisfies Record<Exclude<keyof DemoStateV1, "schemaVersion">, (v: unknown) => boolean>;
 
+/** v3: v1 koleksiyonları, talepler hariç (talepler sunucuda — spec 0007). */
+const V3_BASE_VALIDATORS = {
+  projects: isProject,
+  analyses: isAnalysis,
+  requirements: isRequirement,
+  testCases: isTestCase,
+  testRuns: isTestRun,
+  defects: isDefect,
+} satisfies Record<Exclude<keyof DemoStateV1, "schemaVersion" | "requests">, (v: unknown) => boolean>;
+
 /* ------------------------------------------------------------------ */
 /* v2: Agile koleksiyonları                                            */
 /* ------------------------------------------------------------------ */
@@ -193,7 +206,7 @@ const V2_AGILE_VALIDATORS = {
   workItems: isWorkItem,
   sprints: isSprint,
   dailyScrums: isDailyScrumEntry,
-} satisfies Record<Exclude<keyof DemoState, keyof DemoStateV1>, (v: unknown) => boolean>;
+} satisfies Record<Exclude<keyof DemoStateV2, keyof DemoStateV1>, (v: unknown) => boolean>;
 
 /* ------------------------------------------------------------------ */
 /* Yardımcılar                                                         */
@@ -218,8 +231,8 @@ function firstDuplicate(values: string[]): string | undefined {
   return undefined;
 }
 
-/** Agile koleksiyonları için koleksiyonlar arası kurallar (yapısal doğrulamadan sonra çağrılır). */
-function findAgileRelationProblem(state: DemoState): string | null {
+/** Agile koleksiyonları için koleksiyonlar arası kurallar (yapısal doğrulamadan sonra çağrılır; v2 ve v3). */
+function findAgileRelationProblem(state: DemoState | DemoStateV2): string | null {
   for (const key of ["teamMembers", "workItems", "sprints", "dailyScrums"] as const) {
     const dup = firstDuplicate(state[key].map((r) => r.id));
     if (dup) return `"${key}" listesinde tekrarlanan kimlik: ${dup}.`;
@@ -281,14 +294,25 @@ export function findDemoStateV1Problem(value: unknown): string | null {
   return findCollectionProblem(value, V1_VALIDATORS);
 }
 
+/** Şema v2 verisini doğrular (talepli; geçiş öncesi). */
+export function findDemoStateV2Problem(value: unknown): string | null {
+  if (!isRec(value)) return "Veri bir nesne değil.";
+  if (value.schemaVersion !== 2) return `Beklenen şema sürümü 2, bulunan ${String(value.schemaVersion)}.`;
+  const structural =
+    findCollectionProblem(value, V1_VALIDATORS) ?? findCollectionProblem(value, V2_AGILE_VALIDATORS);
+  if (structural) return structural;
+  return findAgileRelationProblem(value as DemoStateV2);
+}
+
 /**
- * Güncel şema (v2) verisini doğrular. Sorun varsa okunabilir açıklama, yoksa null döndürür.
+ * Güncel şema (v3) verisini doğrular. Sorun varsa okunabilir açıklama, yoksa null döndürür.
+ * Talep alanı doğrulanmaz (yok sayılır).
  */
 export function findDemoStateProblem(value: unknown): string | null {
   if (!isRec(value)) return "Veri bir nesne değil.";
   if (value.schemaVersion !== DEMO_SCHEMA_VERSION) return `Desteklenmeyen şema sürümü (${String(value.schemaVersion)}).`;
   const structural =
-    findCollectionProblem(value, V1_VALIDATORS) ?? findCollectionProblem(value, V2_AGILE_VALIDATORS);
+    findCollectionProblem(value, V3_BASE_VALIDATORS) ?? findCollectionProblem(value, V2_AGILE_VALIDATORS);
   if (structural) return structural;
   return findAgileRelationProblem(value as DemoState);
 }

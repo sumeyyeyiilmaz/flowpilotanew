@@ -34,7 +34,7 @@ kalan halkaları — Test Senaryosu, Test Sonucu, Hata Kaydı ekranları.
 | Ekip üyesi (`TeamMember`) | Sentetik, kurgusal kişi. | Gerçek kişi adı kullanılmaz. |
 | Test Senaryosu / Test Sonucu / Hata Kaydı (`TestCase` / `TestRun` / `Defect`) | Kodlar `TC-xxx` / `RUN-xxx` / `BUG-xxx`. Yalnızca veri modelinde ve seed'de; ekranları yok. | — |
 | Velocity / Burndown | Sprint metrikleri; hesaplama BR-8. | — |
-| Demo durumu (`DemoState`) | Tarayıcıda saklanan tüm veri; şema sürümü `DEMO_SCHEMA_VERSION`. | Hassas alan (aşağıda). |
+| Demo durumu (`DemoState`) | Tarayıcıda saklanan veri; şema sürümü `DEMO_SCHEMA_VERSION` (v3). Talepler sunucudadır, tarayıcı verisinde yoktur; analiz, gereksinim ve iş kayıtları onlara talep kimliğiyle bağlanır (spec 0007). | Hassas alan (aşağıda). |
 
 ## Business rules
 

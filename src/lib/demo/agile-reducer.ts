@@ -28,6 +28,17 @@ import {
 } from "../domain/types";
 import { nextCode, type ActionMeta } from "./reducer";
 
+/**
+ * Sunucudaki talepler: talep kimliği → proje kimliği (spec 0006). BR-2 talebin projesini buradan
+ * okur; tarayıcıdaki talep kopyasına bakılmaz. `null`: talepler sunucudan okunamadı — yeni veya
+ * değişen talep/analiz/gereksinim/hata bağlantısı kurulamaz, değişmeyen bağlantı korunur (G2).
+ */
+export type RequestProjects = Readonly<Record<string, string>> | null;
+
+export function toRequestProjects(requests: readonly { id: string; projectId: string }[]): Record<string, string> {
+  return Object.fromEntries(requests.map((r) => [r.id, r.projectId]));
+}
+
 export type WorkItemLinks = {
   requestId?: string | null;
   analysisId?: string | null;
@@ -70,8 +81,8 @@ export type DailyScrumInput = {
 };
 
 export type AgileAction =
-  | { type: "workItem/create"; meta: ActionMeta; input: NewWorkItemInput }
-  | { type: "workItem/update"; meta: ActionMeta; workItemId: string; changes: WorkItemChanges }
+  | { type: "workItem/create"; meta: ActionMeta; input: NewWorkItemInput; requestProjects: RequestProjects }
+  | { type: "workItem/update"; meta: ActionMeta; workItemId: string; changes: WorkItemChanges; requestProjects: RequestProjects }
   | { type: "workItem/rank"; meta: ActionMeta; workItemId: string; direction: "up" | "down" }
   | { type: "workItem/addToSprint"; meta: ActionMeta; workItemId: string; sprintId: string }
   | { type: "workItem/removeFromSprint"; meta: ActionMeta; workItemId: string }
@@ -94,35 +105,45 @@ export const isAgileAction = (action: { type: string }): action is AgileAction =
 const isCalendarDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
 const isStoryPoint = (v: unknown): v is StoryPoint | null => v === null || (STORY_POINTS as readonly unknown[]).includes(v);
 
-const projectOfRequest = (s: DemoState, requestId: string) => s.requests.find((r) => r.id === requestId)?.projectId;
+const projectOfRequest = (requestProjects: RequestProjects, requestId: string) =>
+  requestProjects && Object.hasOwn(requestProjects, requestId) ? requestProjects[requestId] : undefined;
 
-function projectOfDefect(s: DemoState, defectId: string): string | undefined | null {
+function projectOfDefect(s: DemoState, requestProjects: RequestProjects, defectId: string): string | undefined | null {
   const defect = s.defects.find((d) => d.id === defectId);
   if (!defect) return undefined; // yok
   if (!defect.requirementId) return null; // projesi belirlenemiyor
   const requirement = s.requirements.find((r) => r.id === defect.requirementId);
-  return requirement ? projectOfRequest(s, requirement.requestId) : null;
+  return requirement ? projectOfRequest(requestProjects, requirement.requestId) : null;
 }
 
-/** Bağlantıların işin projesine ait ve birbiriyle tutarlı olduğunu doğrular. */
-function linksAreValid(s: DemoState, projectId: string, links: { requestId?: string; analysisId?: string; requirementIds: string[] }) {
-  if (links.requestId !== undefined && projectOfRequest(s, links.requestId) !== projectId) return false;
-  if (links.analysisId !== undefined) {
+type LinkSet = { requestId?: string; analysisId?: string; requirementIds: string[] };
+
+/**
+ * Bağlantıların işin projesine ait ve birbiriyle tutarlı olduğunu doğrular (BR-2). `previous`
+ * verilirse (düzenleme) talep bağlantısı değişmediği sürece işte zaten bulunan bağlantılar yeniden
+ * denetlenmez: sunucuda artık bulunmayan talebe bağlı iş (G1) veya talepler okunamazken (G2)
+ * düzenlenebilir, bağlantıları korunur.
+ */
+function linksAreValid(s: DemoState, requestProjects: RequestProjects, projectId: string, links: LinkSet, previous?: LinkSet) {
+  const requestKept = previous !== undefined && links.requestId === previous.requestId;
+  if (links.requestId !== undefined && !requestKept && projectOfRequest(requestProjects, links.requestId) !== projectId) return false;
+  if (links.analysisId !== undefined && !(requestKept && links.analysisId === previous?.analysisId)) {
     const analysis = s.analyses.find((a) => a.id === links.analysisId);
-    if (!analysis || projectOfRequest(s, analysis.requestId) !== projectId) return false;
+    if (!analysis || projectOfRequest(requestProjects, analysis.requestId) !== projectId) return false;
     if (links.requestId !== undefined && analysis.requestId !== links.requestId) return false;
   }
   for (const id of links.requirementIds) {
+    if (requestKept && previous?.requirementIds.includes(id)) continue;
     const requirement = s.requirements.find((r) => r.id === id);
-    if (!requirement || projectOfRequest(s, requirement.requestId) !== projectId) return false;
+    if (!requirement || projectOfRequest(requestProjects, requirement.requestId) !== projectId) return false;
     if (links.requestId !== undefined && requirement.requestId !== links.requestId) return false;
   }
   return new Set(links.requirementIds).size === links.requirementIds.length;
 }
 
 /** "Hata" işi için Defect bağının geçerli ve tekil olduğunu doğrular. */
-function defectLinkIsValid(s: DemoState, projectId: string, defectId: string, selfId?: string) {
-  const defectProject = projectOfDefect(s, defectId);
+function defectLinkIsValid(s: DemoState, requestProjects: RequestProjects, projectId: string, defectId: string, selfId?: string) {
+  const defectProject = projectOfDefect(s, requestProjects, defectId);
   if (defectProject === undefined) return false;
   if (defectProject !== null && defectProject !== projectId) return false;
   return !s.workItems.some((w) => w.defectId === defectId && w.id !== selfId);
@@ -244,9 +265,9 @@ export function agileReducer(state: DemoState, action: AgileAction): DemoState {
         analysisId: input.analysisId ?? undefined,
         requirementIds: input.requirementIds ?? [],
       };
-      if (!linksAreValid(state, input.projectId, links)) return state;
+      if (!linksAreValid(state, action.requestProjects, input.projectId, links)) return state;
       const defectId = input.defectId ?? null;
-      if (input.type === "Hata" ? !defectId || !defectLinkIsValid(state, input.projectId, defectId) : defectId !== null) return state;
+      if (input.type === "Hata" ? !defectId || !defectLinkIsValid(state, action.requestProjects, input.projectId, defectId) : defectId !== null) return state;
 
       const item: WorkItem = {
         id: meta.newId(),
@@ -279,7 +300,8 @@ export function agileReducer(state: DemoState, action: AgileAction): DemoState {
         if (locked && (c.type !== undefined || c.storyPoints !== undefined || c.estimateHours !== undefined || c.defectId !== undefined)) return null;
 
         let next = applyLinks(item, c);
-        if (!linksAreValid(state, item.projectId, { requestId: next.requestId, analysisId: next.analysisId, requirementIds: next.requirementIds })) return null;
+        const linkSet = (w: WorkItem): LinkSet => ({ requestId: w.requestId, analysisId: w.analysisId, requirementIds: w.requirementIds });
+        if (!linksAreValid(state, action.requestProjects, item.projectId, linkSet(next), linkSet(item))) return null;
         if (c.title !== undefined) {
           const title = c.title.trim();
           if (!title) return null;
@@ -303,7 +325,9 @@ export function agileReducer(state: DemoState, action: AgileAction): DemoState {
         const type = c.type ?? item.type;
         const defectId = type === "Hata" ? (c.defectId !== undefined ? c.defectId : item.defectId) : null;
         if (type !== "Hata" && c.defectId) return null;
-        if (type === "Hata" && (!defectId || !defectLinkIsValid(state, item.projectId, defectId, item.id))) return null;
+        // Değişmeyen hata bağlantısı yeniden denetlenmez (G1, G2); tekilliği zaten korunuyor.
+        const defectKept = item.type === "Hata" && defectId === item.defectId;
+        if (type === "Hata" && (!defectId || (!defectKept && !defectLinkIsValid(state, action.requestProjects, item.projectId, defectId, item.id)))) return null;
         next = { ...next, type, defectId, updatedAt: meta.now };
         return next;
       });
