@@ -250,3 +250,62 @@ describe("bugünkü kod ve mevcut kurallar (PB-1, PB-3)", () => {
     expect(ruleIds).toContain("react-hooks/rules-of-hooks");
   });
 });
+
+describe("yolun ortasında `..` sınırları atlatamaz (review 1, bulgu 1)", () => {
+  it.each([
+    [`src/lib/demo/${SAMPLE}.ts`, "./../../components/common/x", 1],
+    [`src/lib/demo/${SAMPLE}.ts`, "@/lib/../components/common/x", 1],
+    [`src/lib/domain/${SAMPLE}.ts`, "./../demo/seed", 2],
+    [`src/lib/domain/${SAMPLE}.ts`, "@/lib/domain/../demo/seed", 2],
+    [`src/components/ui/${SAMPLE}.tsx`, "./../common/x", 3],
+    [`src/components/ui/${SAMPLE}.tsx`, "@/components/ui/../common/x", 3],
+    [`src/components/projects/${SAMPLE}.tsx`, "./../requests/x", 6],
+    [`src/components/projects/${SAMPLE}.tsx`, "@/components/common/../requests/x", 6],
+    ["src/components/projects/project-detail.tsx", "@/components/requests/../requests/request-list", 6],
+    ["src/components/projects/project-detail.tsx", "@/components/requests/request-list/../request-form-dialog", 6],
+  ] as const)("%s: %s → hata (kural %i)", async (file, source, rule) => {
+    await expectForbidden(file, `import { a } from "${source}";\nexport const b = a;\n`, rule);
+  });
+
+  it.each([
+    [`src/components/ui/${SAMPLE}.tsx`, "../../lib/utils"],
+    [`src/lib/demo/${SAMPLE}.ts`, "../domain/types"],
+    [`src/lib/demo/${SAMPLE}.ts`, "../../lib/domain/types"],
+    [`src/components/projects/${SAMPLE}.tsx`, "../../components/common/x"],
+  ])("%s: %s → izinli (baştaki ../ zinciri sade)", async (file, source) => {
+    await expectAllowed(file, `import { a } from "${source}";\nexport const b = a;\n`);
+  });
+});
+
+describe("JavaScript dosyaları da denetlenir (review 1, bulgu 2)", () => {
+  it.each([
+    [`src/components/common/${SAMPLE}.js`, 'localStorage.getItem("a");\nexport {};\n', 4],
+    [`src/app/${SAMPLE}.jsx`, 'window.localStorage.clear();\nexport {};\n', 4],
+    [`src/lib/${SAMPLE}.mjs`, 'import { a } from "@/components/common/x";\nexport const b = a;\n', 1],
+    [`src/lib/domain/${SAMPLE}.js`, 'import { a } from "@/lib/demo/seed";\nexport const b = a;\n', 2],
+    [`src/components/ui/${SAMPLE}.jsx`, 'import { a } from "@/lib/demo/store";\nexport const b = a;\n', 3],
+    [`src/components/projects/${SAMPLE}.jsx`, 'import { a } from "@/components/requests/x";\nexport const b = a;\n', 6],
+  ] as const)("%s → hata (kural %i)", async (file, code, rule) => {
+    await expectForbidden(file, code, rule);
+  });
+
+  it(`src/components/layout/${SAMPLE}.test.js: test dosyası kural 4'ten muaf`, async () => {
+    await expectAllowed(`src/components/layout/${SAMPLE}.test.js`, 'localStorage.getItem("a");\nexport {};\n');
+  });
+});
+
+describe("en dar dosyada da sınanır (review 1, bulgu 3 ve 5)", () => {
+  it.each(['localStorage.getItem("a");', 'window.localStorage.setItem("a", "b");', "globalThis.localStorage.clear();"])(
+    `src/lib/domain/${SAMPLE}.ts: %s → hata (kural 2 bloğu kural 4'ü de taşır)`,
+    async (code) => {
+      await expectForbidden(`src/lib/domain/${SAMPLE}.ts`, `${code}\nexport {};\n`, 2);
+    }
+  );
+
+  it.each(['import { ProjectList } from "@/components/projects/project-list";', 'import { a } from "@/lib/api/projects";'])(
+    `src/app/${SAMPLE}.tsx: %s → izinli (app → components, lib)`,
+    async (code) => {
+      await expectAllowed(`src/app/${SAMPLE}.tsx`, `${code}\nexport const b = 1;\n`);
+    }
+  );
+});
