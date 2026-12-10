@@ -91,8 +91,11 @@ adımını kırmızıya çevirir; mesaj kural numarasını gösterir. `@/` ve g�
 `export … from` da sayılır; yolun ortasında `..` olan yazımlar (`./../x`, `@/lib/../x`) sınır bloklarında
 yasaktır. `.js`/`.jsx`/`.mjs`/`.cjs` dosyaları da denetlenir. Test dosyaları (`*.test.*`, `src/test/**`)
 yalnızca kural 4'ten muaftır.
-B-2 istisnası lint'te tek dosya ve tek import olarak izinlidir (`projects/project-detail.tsx` →
-`requests/request-list`); B-2 kapanınca kaldırılır. Yeni bir özellik klasörü `eslint.config.mjs`
+Hedefi depoda var olan importlar ayrıca gerçek dosyaya çözülerek denetlenir (`import/no-restricted-paths`):
+yazım biçimi ve dinamik `import()` önemsizdir. Lint'te izinli istisnalar yalnızca ikidir, her biri tek
+dosya ve tek hedef (`eslint.config.mjs`, `EXCEPTIONS`): B-2 (`projects/project-detail.tsx` →
+`requests/request-list`; B-2 kapanınca kaldırılır) ve spec 0006 entegrasyon testi
+(`analysis/analysis-workspace.test.tsx` → `requests/requests-workspace`). Yeni bir özellik klasörü `eslint.config.mjs`
 (`FEATURES`) ve `src/architecture-boundaries.test.ts` listelerine eklenir; sınıflandırılmamış bir
 `src/components` klasörü denetim testini kırmızıya çevirir. **Kural 5 review ile uygulanır** (import
 kuralıyla ifade edilemez).

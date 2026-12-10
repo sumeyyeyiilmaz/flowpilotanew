@@ -34,8 +34,60 @@ const featureBlock = (feature) => ({
   files: [`src/components/${feature}/**/*.${SRC}`],
   rules: { "no-restricted-imports": restrictImports(featureImport(FEATURES.filter((f) => f !== feature)), dotDot(6)) },
 });
-// Bilinen istisna (B-2): yalnızca bu dosyanın requests/request-list importu izinli; backlog B-2 kapanınca silinir.
-const B2_FILE = "src/components/projects/project-detail.tsx";
+// Bilinen istisnalar (docs/architecture.md, kural 6): her biri tek dosya, tek hedef modül.
+// - B-2: project-detail → requests/request-list (backlog B-2 kapanınca silinir).
+// - spec 0006 entegrasyon testi: analysis-workspace.test.tsx → requests/requests-workspace (dinamik import).
+const EXCEPTIONS = [
+  { file: "src/components/projects/project-detail.tsx", feature: "projects", other: "requests", module: "request-list" },
+  { file: "src/components/analysis/analysis-workspace.test.tsx", feature: "analysis", other: "requests", module: "requests-workspace" },
+];
+const exceptionFiles = (feature) => EXCEPTIONS.filter((e) => e.feature === feature).map((e) => e.file);
+const exceptionImportBlock = ({ file, feature, other, module }) => ({
+  files: [file],
+  rules: {
+    "no-restricted-imports": restrictImports(
+      featureImport(FEATURES.filter((f) => f !== feature && f !== other)),
+      featureImport([other], `(?!/${module}$)(/|$)`),
+      dotDot(6)
+    ),
+  },
+});
+
+// Çözümlenmiş yola göre denetim (plan 0009 A-1): `import/no-restricted-paths` importu gerçek dosyaya
+// çözer, yazım biçimi (`../../components/…`, `../../../src/…`, `/./`, `//`) önemsizdir. Yukarıdaki
+// kalıp kuralları sade yazımı, paketleri ve var olmayan hedefleri denetlemeye devam eder. Kapsam ESLint
+// `files`/`ignores` ile verilir; zone hedefi her blokta tüm `src`'dir (Windows'ta zone glob'ları
+// ters eğik çizgi yüzünden güvenilir değil).
+const restrictPaths = (...zones) => [
+  "error",
+  { basePath: import.meta.dirname, zones: zones.map((zone) => ({ target: "./src", ...zone })) },
+];
+const otherFeatures = (feature, except = {}) =>
+  FEATURES.filter((f) => f !== feature).map((f) => ({ from: `./src/components/${f}`, ...(except[f] ? { except: except[f] } : {}), message: CROSS_FEATURE }));
+const RESOLVED_PATH_BLOCKS = [
+  {
+    files: [`src/lib/**/*.${SRC}`],
+    ignores: ["src/lib/domain/**"],
+    rules: { "import/no-restricted-paths": restrictPaths({ from: ["./src/components", "./src/app"], message: rule(1, "src/lib, src/components veya src/app import etmez.") }) },
+  },
+  {
+    files: [`src/lib/domain/**/*.${SRC}`],
+    rules: { "import/no-restricted-paths": restrictPaths({ from: "./src", except: ["./lib/domain"], message: rule(2, "src/lib/domain yalnızca kendi içinden import eder (proje modülü veya paket yok).") }) },
+  },
+  {
+    files: [`src/components/ui/**/*.${SRC}`],
+    rules: { "import/no-restricted-paths": restrictPaths({ from: "./src", except: ["./components/ui", "./lib/utils.ts"], message: rule(3, "src/components/ui yalnızca components/ui ve lib/utils import eder.") }) },
+  },
+  ...FEATURES.map((feature) => ({
+    files: [`src/components/${feature}/**/*.${SRC}`],
+    ignores: exceptionFiles(feature),
+    rules: { "import/no-restricted-paths": restrictPaths(...otherFeatures(feature)) },
+  })),
+  ...EXCEPTIONS.map(({ file, feature, other, module }) => ({
+    files: [file],
+    rules: { "import/no-restricted-paths": restrictPaths(...otherFeatures(feature, { [other]: [`./${module}.tsx`] })) },
+  })),
+];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -110,16 +162,8 @@ const eslintConfig = defineConfig([
   },
   // Kural 6 — özellik modülleri arası import yok.
   ...FEATURES.map(featureBlock),
-  {
-    files: [B2_FILE],
-    rules: {
-      "no-restricted-imports": restrictImports(
-        featureImport(FEATURES.filter((f) => f !== "projects" && f !== "requests")),
-        featureImport(["requests"], "(?!/request-list$)(/|$)"),
-        dotDot(6)
-      ),
-    },
-  },
+  ...EXCEPTIONS.map(exceptionImportBlock),
+  ...RESOLVED_PATH_BLOCKS,
 ]);
 
 export default eslintConfig;

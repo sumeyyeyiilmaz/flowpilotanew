@@ -309,3 +309,80 @@ describe("en dar dosyada da sınanır (review 1, bulgu 3 ve 5)", () => {
     }
   );
 });
+
+// Plan 0009 A-1 (review 2): import gerçek dosyaya çözülerek de denetlenir; yazım biçimi önemsizdir.
+// Bu örneklerin hedefleri depoda gerçekten vardır (çözümlenmeyen hedef bu denetime girmez; tsc yakalar).
+const staticImport = (source: string) => `import type { A } from "${source}";\nexport type B = A;\n`;
+const dynamicImport = (source: string) => `export const m = () => import("${source}");\n`;
+
+describe("çözümlenmiş yola göre denetim — atlatma yazımları (review 2, bulgu 1 ve 2)", () => {
+  it.each([
+    [`src/lib/demo/${SAMPLE}.ts`, "../../../src/components/common/save-notice", 1],
+    [`src/lib/demo/${SAMPLE}.ts`, "@/./components/common/save-notice", 1],
+    [`src/lib/demo/${SAMPLE}.ts`, "@/lib//../components/common/save-notice", 1],
+    [`src/lib/${SAMPLE}.ts`, "../../src/app/layout", 1],
+    [`src/lib/domain/${SAMPLE}.ts`, "../../../src/lib/demo/seed", 2],
+    [`src/lib/domain/${SAMPLE}.ts`, ".//../demo/seed", 2],
+    [`src/components/ui/${SAMPLE}.tsx`, "../../../src/lib/demo/store", 3],
+    [`src/components/projects/${SAMPLE}.tsx`, "../../components/requests/request-list", 6],
+    [`src/components/projects/${SAMPLE}.tsx`, "../../../src/components/requests/request-form-dialog", 6],
+    [`src/components/projects/${SAMPLE}.tsx`, "@/components/./requests/request-list", 6],
+    [`src/components/projects/${SAMPLE}.tsx`, "@/components/common//../requests/request-list", 6],
+    [`src/components/projects/${SAMPLE}.tsx`, ".//../requests/request-list", 6],
+    [`src/components/agile/${SAMPLE}.tsx`, "../../components/analysis/../requests/requests-workspace", 6],
+    ["src/components/projects/project-detail.tsx", "../../components/requests/request-form-dialog", 6],
+    ["src/components/projects/project-detail.tsx", "../../../src/components/requests/requests-workspace", 6],
+  ] as const)("%s: %s → hata (kural %i)", async (file, source, rule) => {
+    await expectForbidden(file, staticImport(source), rule);
+  });
+
+  it.each([
+    [`src/components/projects/${SAMPLE}.tsx`, "@/components/agile/work-item-dialog", 6],
+    [`src/lib/demo/${SAMPLE}.ts`, "@/components/common/save-notice", 1],
+    [`src/lib/domain/${SAMPLE}.ts`, "@/lib/demo/seed", 2],
+    [`src/components/ui/${SAMPLE}.tsx`, "@/lib/demo/store", 3],
+  ] as const)("%s: dinamik import(%s) → hata (kural %i)", async (file, source, rule) => {
+    await expectForbidden(file, dynamicImport(source), rule);
+  });
+
+  it.each([
+    [`src/components/projects/${SAMPLE}.tsx`, "@/components/common/save-notice"],
+    [`src/components/projects/${SAMPLE}.tsx`, "../../components/common/save-notice"],
+    [`src/components/ui/${SAMPLE}.tsx`, "../../lib/utils"],
+    [`src/components/ui/${SAMPLE}.tsx`, "@/components/ui/button"],
+    [`src/lib/demo/${SAMPLE}.ts`, "@/lib/domain/types"],
+    [`src/lib/demo/${SAMPLE}.ts`, "../../../src/lib/domain/types"],
+    [`src/lib/domain/${SAMPLE}.ts`, "./types"],
+    ["src/components/projects/project-detail.tsx", "../../components/requests/request-list"],
+    ["src/components/projects/project-detail.tsx", "../../../src/components/requests/request-list"],
+  ])("%s: %s → izinli (gerçek hedef)", async (file, source) => {
+    await expectAllowed(file, staticImport(source));
+  });
+});
+
+describe("ikinci bilinen istisna — analysis-workspace.test.tsx → requests/requests-workspace (spec 0006 entegrasyon testi)", () => {
+  const file = "src/components/analysis/analysis-workspace.test.tsx";
+
+  it.each([dynamicImport("@/components/requests/requests-workspace"), staticImport("@/components/requests/requests-workspace")])(
+    "%s → izinli",
+    async (code) => {
+      await expectAllowed(file, code);
+    }
+  );
+
+  it.each([
+    dynamicImport("@/components/requests/request-list"),
+    staticImport("@/components/requests/request-list"),
+    staticImport("../../../src/components/requests/request-form-dialog"),
+    dynamicImport("@/components/agile/work-item-dialog"),
+  ])("%s → hata", async (code) => {
+    await expectForbidden(file, code, 6);
+  });
+
+  it.each([
+    [`src/components/analysis/${SAMPLE}.test.tsx`, dynamicImport("@/components/requests/requests-workspace")],
+    [`src/components/analysis/${SAMPLE}.tsx`, staticImport("@/components/requests/requests-workspace")],
+  ])("%s: istisna başka dosyaya geçmez → hata", async (other, code) => {
+    await expectForbidden(other, code, 6);
+  });
+});
