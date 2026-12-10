@@ -36,11 +36,10 @@ const featureBlock = (feature) => ({
   files: [`src/components/${feature}/**/*.${SRC}`],
   rules: { "no-restricted-imports": restrictImports(featureImport(FEATURES.filter((f) => f !== feature)), dotDot(6)) },
 });
-// Bilinen istisnalar (docs/architecture.md, kural 6): her biri tek dosya, tek hedef modül.
-// - B-2: project-detail → requests/request-list (backlog B-2 kapanınca silinir).
+// Bilinen istisna (docs/architecture.md, kural 6): tek dosya, tek hedef modül. B-2 (project-detail →
+// requests/request-list) spec 0010 ile kapandı; talep listesi components/common'da.
 // - spec 0006 entegrasyon testi: analysis-workspace.test.tsx → requests/requests-workspace (dinamik import).
 const EXCEPTIONS = [
-  { file: "src/components/projects/project-detail.tsx", feature: "projects", other: "requests", module: "request-list" },
   { file: "src/components/analysis/analysis-workspace.test.tsx", feature: "analysis", other: "requests", module: "requests-workspace" },
 ];
 const exceptionFiles = (feature) => EXCEPTIONS.filter((e) => e.feature === feature).map((e) => e.file);

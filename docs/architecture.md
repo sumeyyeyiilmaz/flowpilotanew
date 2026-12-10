@@ -82,9 +82,9 @@ app/ (rotalar, ince) → components/<özellik> → lib/demo (store, reducer, sel
 4. `localStorage` erişimi yalnızca `src/lib/demo/storage.ts` içindedir (hassas alan sınırı).
 5. Bileşenler durumu doğrudan değiştirmez; yalnızca store/reducer eylemleriyle.
 6. Bir özellik modülü (`agile`, `analysis`, `projects`, `requests`, `dashboard`) başka bir özellik
-   modülünü import etmez; paylaşılan parça `components/common`'a taşınır.
-   **Bilinen istisna:** `projects` → `requests` (bootstrap'ta tespit edildi; düzeltme
-   `specs/backlog.md`'de, B-2).
+   modülünü import etmez; paylaşılan parça `components/common`'a taşınır (ör. talep listesi,
+   `components/common/request-list.tsx` — bootstrap'taki `projects` → `requests` istisnası spec 0010 ile
+   kapandı).
 
 Kural 1–4 ve 6 ESLint ile otomatik denetlenir (`eslint.config.mjs`, spec 0009): ihlal check'in `lint`
 adımını kırmızıya çevirir; mesaj kural numarasını gösterir. `@/` ve göreli yollar, `import type` ve
@@ -93,10 +93,9 @@ yasaktır. `.js`/`.jsx`/`.mjs` dosyaları da denetlenir (`src`'de CommonJS `.cjs
 yalnızca kural 4'ten muaftır.
 Hedefi depoda var olan importlar ayrıca gerçek dosyaya çözülerek denetlenir (`import/no-restricted-paths`):
 yazım biçimi ve dinamik `import()` önemsizdir; dinamik import yolu düz metin olmak zorundadır (template literal ya da
-değişken yasak). TypeScript tip ifadesi `import("…")` denetim dışıdır (B-17). Lint'te izinli istisnalar yalnızca ikidir, her biri tek
-dosya ve tek hedef (`eslint.config.mjs`, `EXCEPTIONS`): B-2 (`projects/project-detail.tsx` →
-`requests/request-list`; B-2 kapanınca kaldırılır) ve spec 0006 entegrasyon testi
-(`analysis/analysis-workspace.test.tsx` → `requests/requests-workspace`). Yeni bir özellik klasörü `eslint.config.mjs`
+değişken yasak). TypeScript tip ifadesi `import("…")` denetim dışıdır (B-17). Lint'te izinli tek istisna, tek dosya ve tek hedeftir
+(`eslint.config.mjs`, `EXCEPTIONS`): spec 0006 entegrasyon testi (`analysis/analysis-workspace.test.tsx` →
+`requests/requests-workspace`). Yeni bir özellik klasörü `eslint.config.mjs`
 (`FEATURES`) ve `src/architecture-boundaries.test.ts` listelerine eklenir; sınıflandırılmamış bir
 `src/components` klasörü denetim testini kırmızıya çevirir. **Kural 5 review ile uygulanır** (import
 kuralıyla ifade edilemez).

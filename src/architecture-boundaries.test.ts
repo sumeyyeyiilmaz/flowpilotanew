@@ -187,13 +187,13 @@ describe("kural 6 — özellik modülleri arası import yok (CB-5)", () => {
     await expectForbidden(`src/components/projects/${SAMPLE}.tsx`, `${code}\nexport const b = 1;\n`, 6);
   });
 
-  describe("B-2 istisnası — yalnızca project-detail.tsx → requests/request-list", () => {
+  describe("B-2 kapandı (spec 0010) — project-detail.tsx requests'ten hiçbir şey import edemez", () => {
     const file = "src/components/projects/project-detail.tsx";
 
     it.each(['import { RequestList } from "@/components/requests/request-list";', 'import { RequestList } from "../requests/request-list";'])(
-      "%s → izinli",
+      "%s → hata (eski istisna)",
       async (code) => {
-        await expectAllowed(file, `${code}\nexport const b = RequestList;\n`);
+        await expectForbidden(file, `${code}\nexport const b = RequestList;\n`, 6);
       }
     );
 
@@ -355,8 +355,8 @@ describe("çözümlenmiş yola göre denetim — atlatma yazımları (review 2, 
     [`src/lib/demo/${SAMPLE}.ts`, "@/lib/domain/types"],
     [`src/lib/demo/${SAMPLE}.ts`, "../../../src/lib/domain/types"],
     [`src/lib/domain/${SAMPLE}.ts`, "./types"],
-    ["src/components/projects/project-detail.tsx", "../../components/requests/request-list"],
-    ["src/components/projects/project-detail.tsx", "../../../src/components/requests/request-list"],
+    ["src/components/projects/project-detail.tsx", "../../components/common/request-list"],
+    ["src/components/projects/project-detail.tsx", "../../../src/components/common/request-list"],
   ])("%s: %s → izinli (gerçek hedef)", async (file, source) => {
     await expectAllowed(file, staticImport(source));
   });
@@ -459,9 +459,8 @@ describe("VERIFY 1 bulguları (fix-4)", () => {
     await expectForbidden(`src/lib/api/${SAMPLE}.ts`, staticImport("../../../src/components/common/save-notice"), 1);
   });
 
-  it("her gerçek özellik dosyasında diğer özelliklerin hepsi yasak; istisna yalnızca iki bilinen dosya/hedef (F4)", async () => {
+  it("her gerçek özellik dosyasında diğer özelliklerin hepsi yasak; istisna yalnızca bilinen tek dosya/hedef (F4; spec 0010)", async () => {
     const known: Record<string, Record<string, string[]>> = {
-      "src/components/projects/project-detail.tsx": { requests: ["./request-list.tsx"] },
       "src/components/analysis/analysis-workspace.test.tsx": { requests: ["./requests-workspace.tsx"] },
     };
     const files = FEATURES.flatMap((feature) =>
