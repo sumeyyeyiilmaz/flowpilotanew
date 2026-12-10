@@ -480,3 +480,80 @@ describe("VERIFY 1 bulguları (fix-4)", () => {
     }
   });
 });
+
+// Spec 0011 (B-20) — ortak alanlar (common, layout) özellik modülü import etmez; aksi hâlde bir özellik
+// modülü başka bir modülü ortak alandaki aracı dosya üzerinden kullanabilirdi (spec 0010 VERIFY F2).
+const SHARED_AREAS = ["common", "layout"];
+
+describe("kural 6 — ortak alanlar özellik modülü import etmez (spec 0011)", () => {
+  const pairs = SHARED_AREAS.flatMap((area) => FEATURES.map((feature) => [area, feature]));
+
+  it.each(pairs)("%s → %s (@/ yolu) → hata (CB-1, CB-2)", async (area, feature) => {
+    await expectForbidden(`src/components/${area}/${SAMPLE}.tsx`, `import { a } from "@/components/${feature}/x";\nexport const b = a;\n`, 6);
+  });
+
+  it.each(pairs)("%s → %s (göreli yol) → hata (CB-1, CB-2)", async (area, feature) => {
+    await expectForbidden(`src/components/${area}/${SAMPLE}.tsx`, `import { a } from "../${feature}/x";\nexport const b = a;\n`, 6);
+  });
+
+  it.each(SHARED_AREAS.flatMap((area) =>
+    [
+      'import type { A } from "@/components/requests/x";\nexport type B = A;\n',
+      'export { a } from "@/components/requests/x";\n',
+      'import { a } from "./../requests/x";\nexport const b = a;\n',
+      'import { a } from "@/components/common/../requests/x";\nexport const b = a;\n',
+      dynamicImport("@/components/requests/request-form-dialog"),
+      staticImport("../../components/requests/request-form-dialog"),
+      staticImport("../../../src/components/requests/request-form-dialog"),
+      staticImport("@/components/./requests/request-form-dialog"),
+    ].map((code) => [area, code])
+  ))("%s: %s → hata (CB-3)", async (area, code) => {
+    await expectForbidden(`src/components/${area}/${SAMPLE}.tsx`, code, 6);
+  });
+
+  it.each([`src/components/common/${SAMPLE}.test.tsx`, `src/components/layout/${SAMPLE}.test.ts`])(
+    "%s: test dosyası da muaf değil → hata (CB-1, G3)",
+    async (file) => {
+      await expectForbidden(file, 'import { a } from "@/components/analysis/x";\nexport const b = a;\n', 6);
+      await expectForbidden(file, staticImport("../../components/requests/request-form-dialog"), 6);
+    }
+  );
+
+  it("spec 0010'daki dolaylı yol: common'da özellik modülünü yeniden dışa aktaran aracı dosya → hata (CB-4)", async () => {
+    await expectForbidden(
+      `src/components/common/${SAMPLE}.tsx`,
+      'export { RequestFormDialog } from "@/components/requests/request-form-dialog";\n',
+      6
+    );
+  });
+
+  it.each(SHARED_AREAS.flatMap((area) =>
+    [
+      'import { Button } from "@/components/ui/button";',
+      'import { cn } from "@/lib/utils";',
+      'import { a } from "@/lib/demo/store";',
+      'import { a } from "@/components/common/x";',
+      'import { a } from "@/components/layout/x";',
+      'import { a } from "../common/save-notice";',
+      'import { a } from "./y";',
+      'import * as React from "react";',
+    ].map((code) => [area, code])
+  ))("%s: %s → izinli (PB-2)", async (area, code) => {
+    await expectAllowed(`src/components/${area}/${SAMPLE}.tsx`, `${code}\nexport const b = 1;\n`);
+  });
+
+  it("her gerçek ortak dosyada beş özellik klasörü de yasak, istisna yok (CB-4)", async () => {
+    const files = SHARED_AREAS.flatMap((area) =>
+      readdirSync(path.join(ROOT, "src/components", area), { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && /\.(tsx?|jsx?|mjs)$/.test(entry.name))
+        .map((entry) => path.relative(ROOT, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"))
+    );
+    expect(files.length).toBeGreaterThan(10);
+    for (const file of files) {
+      const config = await eslint.calculateConfigForFile(path.join(ROOT, file));
+      const zones: { from: string; except?: string[] }[] = config.rules["import/no-restricted-paths"]?.[1]?.zones ?? [];
+      const actual = Object.fromEntries(zones.map((zone) => [zone.from, zone.except ?? []]));
+      expect(actual, file).toEqual(Object.fromEntries(FEATURES.map((feature) => [`./src/components/${feature}`, []])));
+    }
+  });
+});

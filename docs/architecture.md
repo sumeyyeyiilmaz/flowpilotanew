@@ -84,7 +84,9 @@ app/ (rotalar, ince) → components/<özellik> → lib/demo (store, reducer, sel
 6. Bir özellik modülü (`agile`, `analysis`, `projects`, `requests`, `dashboard`) başka bir özellik
    modülünü import etmez; paylaşılan parça `components/common`'a taşınır (ör. talep listesi,
    `components/common/request-list.tsx` — bootstrap'taki `projects` → `requests` istisnası spec 0010 ile
-   kapandı).
+   kapandı). Ortak alanlar (`components/common`, `components/layout`) da hiçbir özellik modülünü import
+   etmez — test dosyaları dahil; aksi hâlde ortak alandaki aracı bir dosya bu kuralı dolaylı atlatırdı
+   (spec 0011).
 
 Kural 1–4 ve 6 ESLint ile otomatik denetlenir (`eslint.config.mjs`, spec 0009): ihlal check'in `lint`
 adımını kırmızıya çevirir; mesaj kural numarasını gösterir. `@/` ve göreli yollar, `import type` ve

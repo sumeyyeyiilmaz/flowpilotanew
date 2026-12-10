@@ -28,13 +28,21 @@ const dotDot = (n) => ({
 });
 
 const CROSS_FEATURE = rule(6, "bir özellik modülü başka bir özellik modülünü import etmez; paylaşılan parça components/common'a taşınır.");
-const featureImport = (modules, rest = "(/|$)") => ({
+const featureImport = (modules, rest = "(/|$)", message = CROSS_FEATURE) => ({
   regex: `^(@/components/|(\\.\\./)+)(${modules.join("|")})${rest}`,
-  message: CROSS_FEATURE,
+  message,
 });
 const featureBlock = (feature) => ({
   files: [`src/components/${feature}/**/*.${SRC}`],
   rules: { "no-restricted-imports": restrictImports(featureImport(FEATURES.filter((f) => f !== feature)), dotDot(6)) },
+});
+// Kural 6'nın parçası (spec 0011, B-20): ortak alanlar hiçbir özellik modülünü import etmez; aksi hâlde
+// ortak alandaki aracı bir dosya özellik modülleri arasındaki yasağı dolaylı atlatırdı. Testler muaf değil.
+const SHARED_AREAS = ["common", "layout"];
+const SHARED_TO_FEATURE = rule(6, "ortak alanlar (components/common, components/layout) özellik modülü import etmez.");
+const sharedBlock = (area) => ({
+  files: [`src/components/${area}/**/*.${SRC}`],
+  rules: { "no-restricted-imports": restrictImports(featureImport(FEATURES, "(/|$)", SHARED_TO_FEATURE), dotDot(6)) },
 });
 // Bilinen istisna (docs/architecture.md, kural 6): tek dosya, tek hedef modül. B-2 (project-detail →
 // requests/request-list) spec 0010 ile kapandı; talep listesi components/common'da.
@@ -104,6 +112,10 @@ const RESOLVED_PATH_BLOCKS = [
   ...EXCEPTIONS.map(({ file, feature, other, module }) => ({
     files: [file],
     rules: { "import/no-restricted-paths": restrictPaths(...otherFeatures(feature, { [other]: [`./${module}.tsx`] })) },
+  })),
+  ...SHARED_AREAS.map((area) => ({
+    files: [`src/components/${area}/**/*.${SRC}`],
+    rules: { "import/no-restricted-paths": restrictPaths(...FEATURES.map((f) => ({ from: `./src/components/${f}`, message: SHARED_TO_FEATURE }))) },
   })),
 ];
 
@@ -182,6 +194,8 @@ const eslintConfig = defineConfig([
   // Kural 6 — özellik modülleri arası import yok.
   ...FEATURES.map(featureBlock),
   ...EXCEPTIONS.map(exceptionImportBlock),
+  // Kural 6 — ortak alanlar özellik modülü import etmez (spec 0011).
+  ...SHARED_AREAS.map(sharedBlock),
   ...RESOLVED_PATH_BLOCKS,
   {
     // Dinamik import yolu düz metin olmalı: template literal ya da değişkenle yazılan yol iki katmanı da
