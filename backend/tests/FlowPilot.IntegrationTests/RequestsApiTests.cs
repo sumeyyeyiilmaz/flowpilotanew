@@ -503,6 +503,67 @@ public sealed class RequestsApiTests(PostgresFixture postgres)
         Assert.Equal(before, await api.SnapshotAsync());
     }
 
+    /// <summary>
+    /// B-14 review 1, M-1: tek başına surrogate kaçışı (`\uD800`, `\uDC00`) geçerli UTF-8 baytlarıdır ama
+    /// metne çevrilemez; değerde veya alan adında olsun, AC-7 gereği 400 ProblemDetails, kayıt yok.
+    /// </summary>
+    [Fact]
+    public async Task Lone_surrogate_escape_returns_400_problem_details_and_writes_nothing()
+    {
+        await using var api = await StartAsync(seed: true);
+        var before = await api.SnapshotAsync();
+
+        foreach (var (method, url, field) in new[]
+                 {
+                     (HttpMethod.Post, "/api/requests", "title"),
+                     (HttpMethod.Patch, "/api/requests/tlp-001", "title"),
+                     (HttpMethod.Patch, "/api/requests/tlp-001/status", "status"),
+                 })
+        {
+            // Geçerli gövdede yer tutucu, kaçış dizisiyle değiştirilir (yinelenen alan oluşmaz): değer, iç içe
+            // `details` değeri ve alan adı.
+            var inValue = method == HttpMethod.Post ? NewWorkBody() : [];
+            inValue[field] = "YER_TUTUCU";
+            var inDetails = method == HttpMethod.Post ? NewWorkBody() : new JsonObject { ["details"] = new JsonObject() };
+            inDetails["details"]!["businessGoal"] = "YER_TUTUCU";
+            var inName = method == HttpMethod.Post ? NewWorkBody() : [];
+            inName["ALAN_TUTUCU"] = "x";
+            foreach (var payload in new[]
+                     {
+                         inValue.ToJsonString().Replace("YER_TUTUCU", @"a\uD800b", StringComparison.Ordinal),
+                         inDetails.ToJsonString().Replace("YER_TUTUCU", @"\uDC00", StringComparison.Ordinal),
+                         inName.ToJsonString().Replace("ALAN_TUTUCU", @"al\uD800an", StringComparison.Ordinal),
+                     })
+            {
+                using var response = await api.SendJsonAsync(method, url, payload);
+                var text = await response.Content.ReadAsStringAsync(Token);
+
+                Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"{method} {url} '{payload}': {(int)response.StatusCode} {text}");
+                Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+                Assert.Equal("Geçersiz istek gövdesi", (string?)JsonNode.Parse(text)!["title"]);
+                AssertNoInternals(text);
+            }
+        }
+
+        Assert.Equal(before, await api.SnapshotAsync());
+    }
+
+    /// <summary>B-14 review 1, M-2: başında UTF-8 BOM olan geçerli gövde bugünkü gibi kabul edilir (RFC 8259 §8.1).</summary>
+    [Fact]
+    public async Task Utf8_bom_prefixed_valid_body_is_accepted()
+    {
+        await using var api = await StartAsync(seed: true);
+        var before = await api.SnapshotAsync();
+
+        byte[] payload = [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes(NewWorkBody().ToJsonString())];
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/requests") { Content = new ByteArrayContent(payload) };
+        request.Content.Headers.ContentType = new("application/json") { CharSet = "utf-8" };
+        using var response = await api.Client.SendAsync(request, Token);
+
+        Assert.True(response.StatusCode == HttpStatusCode.Created, $"{(int)response.StatusCode} {await response.Content.ReadAsStringAsync(Token)}");
+        Assert.Equal(before.Count + 1, (await api.SnapshotAsync()).Count);
+    }
+
     // ---------------------------------------------------------------- düzenleme (AC-8)
 
     [Fact]
