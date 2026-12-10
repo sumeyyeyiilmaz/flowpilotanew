@@ -1,6 +1,6 @@
 # Spec 0011 — Ortak bileşenler özellik modülü import etmez (mini)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0011-plan.md`
 - Self-critique: done
@@ -20,26 +20,26 @@ taşıma, görünüm değişikliği, B-19 ve diğer ertelenmiş sınır maddeler
 
 ## Changed behavior
 
-- [ ] CB-1 — `src/components/common` altındaki herhangi bir dosya (test dosyaları dahil) bir özellik
+- [x] CB-1 — `src/components/common` altındaki herhangi bir dosya (test dosyaları dahil) bir özellik
   modülünden (`agile`, `analysis`, `projects`, `requests`, `dashboard`) bir şey import ederse check'in
   `lint` adımı kırmızıdır; hata mesajı mimari kural numarasını (6) gösterir. Test dosyaları muaf
   değildir (G3).
-- [ ] CB-2 — Aynı kural `src/components/layout` için de geçerlidir (G1).
-- [ ] CB-3 — Kural, kural 6'nın denetlediği bütün yazımlarda çalışır: `@/` ve göreli yol, `import type`,
+- [x] CB-2 — Aynı kural `src/components/layout` için de geçerlidir (G1).
+- [x] CB-3 — Kural, kural 6'nın denetlediği bütün yazımlarda çalışır: `@/` ve göreli yol, `import type`,
   `export … from`, yolun ortasında `..`, hedefi var olan dosyalarda yazım biçiminden bağımsız
   çözümlenmiş yol ve dinamik `import()` — kural 6 ile aynı iki denetim katmanı (G4).
-- [ ] CB-4 — Sınır denetiminin kalıcı testi CB-1…CB-3'ü kanıtlar; spec 0010'da gösterilen dolaylı yol
+- [x] CB-4 — Sınır denetiminin kalıcı testi CB-1…CB-3'ü kanıtlar; spec 0010'da gösterilen dolaylı yol
   (ortak alanda bir özellik modülünü yeniden dışa aktaran aracı dosya) yasak örnek olarak yer alır.
-- [ ] CB-5 — `docs/architecture.md` kuralı kural 6'nın parçası olarak anlatır ("ortak alanlar
+- [x] CB-5 — `docs/architecture.md` kuralı kural 6'nın parçası olarak anlatır ("ortak alanlar
   (`common`, `layout`) özellik modülü import etmez"); yeni kural numarası açılmaz (G2).
 
 ## Preserved behavior
 
-- [ ] PB-1 — Bugünkü kodda ihlal yoktur: `common` ve `layout` hiçbir özellik modülünü import etmiyor;
+- [x] PB-1 — Bugünkü kodda ihlal yoktur: `common` ve `layout` hiçbir özellik modülünü import etmiyor;
   check değişiklik olmadan yeşildir, uygulama kodunda ve ekran testlerinde değişiklik yoktur.
-- [ ] PB-2 — Ortak alanlar bugün izinli olanları import etmeye devam eder (`components/ui`, `lib/*`,
+- [x] PB-2 — Ortak alanlar bugün izinli olanları import etmeye devam eder (`components/ui`, `lib/*`,
   birbirleri); özellik modülleri ortak alanları import etmeye devam eder.
-- [ ] PB-3 — Sınır denetiminin diğer kuralları (1–4, 6 ve tek istisnası) aynen çalışır; mevcut denetim
+- [x] PB-3 — Sınır denetiminin diğer kuralları (1–4, 6 ve tek istisnası) aynen çalışır; mevcut denetim
   testleri değişmeden yeşildir.
 
 ## Out of scope
@@ -51,7 +51,16 @@ taşıma, görünüm değişikliği, B-19 ve diğer ertelenmiş sınır maddeler
 - Self-critique G1–G4 işlendi; spec onayı: Sümeyye Yılmaz, 2026-12-10.
 
 ## Definition of Done
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
+- [x] Spec moved to `specs/done/` (immutable there)
+
+## Scorecard (fill at ship — honest numbers make the process improvable)
+| Metric | Value |
+|---|---|
+| Spec revisions | 1 (self-critique G1–G4 onaydan önce) |
+| Fix rounds | 0 + plan amendment A-1 (belge notu gereksiz; sapma build'de kayda geçirilmemişti, review yakaladı) |
+| Review findings: real / noise / deferred | one-pass review+VERIFY 1 (plan) / 1 / 0 (1 tur) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (merge öncesi) |
