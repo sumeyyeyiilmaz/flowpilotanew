@@ -98,6 +98,11 @@
 - `JsonNode.Parse`/`ParseAsync` yinelenen alanlı JSON'u (`{"a":1,"a":2}`) varsayılan olarak kabul eder;
   `JsonObject` hatayı ayrıştırmada değil ilk alan erişiminde fırlatır → `try` dışındaysa 500. Elle okunan
   gövdeyi `JsonDocumentOptions { AllowDuplicateProperties = false }` ile ayrıştır — from plan 0004 fix-1, 2026-12-08.
+- `JsonNode` alan adlarını ve metin değerlerini ayrıştırmada değil okunurken UTF-16'ya çevirir: geçersiz
+  UTF-8 baytı ya da tek başına surrogate kaçışı (`\uD800`) `JsonException` değil, ilk erişimde
+  `InvalidOperationException` fırlatır → `try` dışındaysa 500. Elle okunan gövdenin metinlerini aynı
+  `try` içinde bir kez oku. `Utf8.IsValid` yetmez (surrogate kaçışı geçerli UTF-8'dir); `JsonNode.Parse(span)`
+  UTF-8 BOM'u atlamaz, `ParseAsync(stream)` atlar — from B-14, 2026-12-10.
 
 ## Enforced by tooling
 - TypeScript `strict` (`tsc --noEmit`, check `typecheck` adımı).

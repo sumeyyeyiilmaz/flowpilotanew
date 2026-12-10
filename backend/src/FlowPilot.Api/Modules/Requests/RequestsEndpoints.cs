@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using System.Text.Unicode;
 using FlowPilot.Api.Infrastructure;
 using FlowPilot.Api.Modules.Projects;
 using Microsoft.EntityFrameworkCore;
@@ -152,25 +151,39 @@ public static class RequestsEndpoints
     /// JSON'da istisna fırlatıp geliştirici hata sayfasına düşebilir. Bozuk, boş veya nesne olmayan
     /// gövde <c>null</c> döner. Yinelenen alanlar ayrıştırmada reddedilir: aksi halde <see cref="JsonObject"/>
     /// hatayı ilk alan erişiminde, yakalanmayan bir yerde fırlatır (500; review 1, M-1).
-    /// Geçersiz UTF-8 de ayrıştırmadan önce reddedilir: ayrıştırıcı metin değerlerini ancak okunurken
-    /// UTF-16'ya çevirir ve hatayı o zaman, yakalanmayan bir yerde fırlatırdı (500; B-14).
+    /// Ayrıştırıcı alan adlarını ve metin değerlerini ancak okunurken UTF-16'ya çevirir: geçersiz UTF-8
+    /// ya da tek başına surrogate kaçışı (<c>\uD800</c>) <see cref="JsonException"/> değil, ilk erişimde
+    /// <see cref="InvalidOperationException"/> fırlatırdı (500; B-14). Bu yüzden ağaç burada, aynı yakalama
+    /// bölgesinde bir kez baştan sona okunur; metne çevrilemeyen gövde de bozuk sayılır.
     /// </summary>
     private static async Task<JsonObject?> ReadBodyAsync(HttpRequest http, CancellationToken cancellationToken)
     {
-        using var buffer = new MemoryStream();
-        await http.Body.CopyToAsync(buffer, cancellationToken);
-        if (!Utf8.IsValid(buffer.GetBuffer().AsSpan(0, (int)buffer.Length)))
-        {
-            return null;
-        }
-
         try
         {
-            return JsonNode.Parse(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), documentOptions: StrictBody) as JsonObject;
+            var body = await JsonNode.ParseAsync(http.Body, documentOptions: StrictBody, cancellationToken: cancellationToken) as JsonObject;
+            if (body is not null) DecodeAll(body);
+            return body;
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
             return null;
+        }
+    }
+
+    /// <summary>Bütün alan adlarını ve metin değerlerini çevirir; çevrilemeyen metin burada fırlatır.</summary>
+    private static void DecodeAll(JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                foreach (var (_, child) in obj) DecodeAll(child);
+                break;
+            case JsonArray array:
+                foreach (var item in array) DecodeAll(item);
+                break;
+            case JsonValue value when value.GetValueKind() == JsonValueKind.String:
+                _ = value.GetValue<string>();
+                break;
         }
     }
 
