@@ -457,6 +457,52 @@ public sealed class RequestsApiTests(PostgresFixture postgres)
         Assert.Equal(before.Count + 1, (await api.SnapshotAsync()).Count);
     }
 
+    /// <summary>
+    /// B-14 (spec 0006 VERIFY round 1): JSON UTF-8'dir (RFC 8259); geçersiz UTF-8 baytları taşıyan gövde
+    /// bozuk JSON'dur ve AC-7 gereği 400 ProblemDetails döner, hiçbir kayıt oluşmaz veya değişmez.
+    /// </summary>
+    [Fact]
+    public async Task Invalid_utf8_body_returns_400_problem_details_and_writes_nothing()
+    {
+        await using var api = await StartAsync(seed: true);
+        var before = await api.SnapshotAsync();
+
+        // Geçerli JSON iskeleti; metin değerlerinin içinde geçersiz UTF-8 dizileri (yarım çok baytlı
+        // karakter, tek başına devam baytı, aşırı uzun kodlama).
+        byte[][] invalid = [[0xC3, 0x28], [0x80], [0xC0, 0xAF]];
+
+        foreach (var (method, url, field) in new[]
+                 {
+                     (HttpMethod.Post, "/api/requests", "title"),
+                     (HttpMethod.Patch, "/api/requests/tlp-001", "title"),
+                     (HttpMethod.Patch, "/api/requests/tlp-001/status", "status"),
+                 })
+        {
+            foreach (var bytes in invalid)
+            {
+                var body = method == HttpMethod.Post ? NewWorkBody() : [];
+                body[field] = "YER_TUTUCU_DEGER";
+                var json = Encoding.UTF8.GetBytes(body.ToJsonString());
+                var marker = Encoding.UTF8.GetBytes("YER_TUTUCU_DEGER");
+                var at = json.AsSpan().IndexOf(marker);
+                byte[] payload = [.. json[..at], .. bytes, .. json[(at + marker.Length)..]];
+
+                using var request = new HttpRequestMessage(method, url) { Content = new ByteArrayContent(payload) };
+                request.Content.Headers.ContentType = new("application/json") { CharSet = "utf-8" };
+                using var response = await api.Client.SendAsync(request, Token);
+                var text = await response.Content.ReadAsStringAsync(Token);
+
+                var label = $"{method} {url} {Convert.ToHexString(bytes)}";
+                Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"{label}: {(int)response.StatusCode} {text}");
+                Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+                Assert.Equal("Geçersiz istek gövdesi", (string?)JsonNode.Parse(text)!["title"]);
+                AssertNoInternals(text);
+            }
+        }
+
+        Assert.Equal(before, await api.SnapshotAsync());
+    }
+
     // ---------------------------------------------------------------- düzenleme (AC-8)
 
     [Fact]
