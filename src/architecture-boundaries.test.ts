@@ -187,13 +187,13 @@ describe("kural 6 — özellik modülleri arası import yok (CB-5)", () => {
     await expectForbidden(`src/components/projects/${SAMPLE}.tsx`, `${code}\nexport const b = 1;\n`, 6);
   });
 
-  describe("B-2 istisnası — yalnızca project-detail.tsx → requests/request-list", () => {
+  describe("B-2 kapandı (spec 0010) — project-detail.tsx requests'ten hiçbir şey import edemez", () => {
     const file = "src/components/projects/project-detail.tsx";
 
     it.each(['import { RequestList } from "@/components/requests/request-list";', 'import { RequestList } from "../requests/request-list";'])(
-      "%s → izinli",
+      "%s → hata (eski istisna)",
       async (code) => {
-        await expectAllowed(file, `${code}\nexport const b = RequestList;\n`);
+        await expectForbidden(file, `${code}\nexport const b = RequestList;\n`, 6);
       }
     );
 
@@ -326,11 +326,11 @@ describe("çözümlenmiş yola göre denetim — atlatma yazımları (review 2, 
     [`src/lib/domain/${SAMPLE}.ts`, "../../../src/lib/demo/seed", 2],
     [`src/lib/domain/${SAMPLE}.ts`, ".//../demo/seed", 2],
     [`src/components/ui/${SAMPLE}.tsx`, "../../../src/lib/demo/store", 3],
-    [`src/components/projects/${SAMPLE}.tsx`, "../../components/requests/request-list", 6],
+    [`src/components/projects/${SAMPLE}.tsx`, "../../components/requests/request-form-dialog", 6],
     [`src/components/projects/${SAMPLE}.tsx`, "../../../src/components/requests/request-form-dialog", 6],
-    [`src/components/projects/${SAMPLE}.tsx`, "@/components/./requests/request-list", 6],
-    [`src/components/projects/${SAMPLE}.tsx`, "@/components/common//../requests/request-list", 6],
-    [`src/components/projects/${SAMPLE}.tsx`, ".//../requests/request-list", 6],
+    [`src/components/projects/${SAMPLE}.tsx`, "@/components/./requests/request-form-dialog", 6],
+    [`src/components/projects/${SAMPLE}.tsx`, "@/components/common//../requests/request-form-dialog", 6],
+    [`src/components/projects/${SAMPLE}.tsx`, ".//../requests/request-form-dialog", 6],
     [`src/components/agile/${SAMPLE}.tsx`, "../../components/analysis/../requests/requests-workspace", 6],
     ["src/components/projects/project-detail.tsx", "../../components/requests/request-form-dialog", 6],
     ["src/components/projects/project-detail.tsx", "../../../src/components/requests/requests-workspace", 6],
@@ -355,8 +355,8 @@ describe("çözümlenmiş yola göre denetim — atlatma yazımları (review 2, 
     [`src/lib/demo/${SAMPLE}.ts`, "@/lib/domain/types"],
     [`src/lib/demo/${SAMPLE}.ts`, "../../../src/lib/domain/types"],
     [`src/lib/domain/${SAMPLE}.ts`, "./types"],
-    ["src/components/projects/project-detail.tsx", "../../components/requests/request-list"],
-    ["src/components/projects/project-detail.tsx", "../../../src/components/requests/request-list"],
+    ["src/components/projects/project-detail.tsx", "../../components/common/request-list"],
+    ["src/components/projects/project-detail.tsx", "../../../src/components/common/request-list"],
   ])("%s: %s → izinli (gerçek hedef)", async (file, source) => {
     await expectAllowed(file, staticImport(source));
   });
@@ -373,7 +373,7 @@ describe("ikinci bilinen istisna — analysis-workspace.test.tsx → requests/re
   );
 
   it.each([
-    dynamicImport("@/components/requests/request-list"),
+    dynamicImport("@/components/requests/request-form-dialog"),
     staticImport("@/components/requests/request-list"),
     staticImport("../../../src/components/requests/request-form-dialog"),
     dynamicImport("@/components/agile/work-item-dialog"),
@@ -406,7 +406,7 @@ describe("review 3 bulguları (fix-3)", () => {
       const root = process.argv[1];
       const { ESLint } = require(require.resolve("eslint", { paths: [root] }));
       new ESLint({ cwd: root })
-        .lintText('import type { A } from "@/components/./requests/request-list";\\nexport type B = A;\\n', {
+        .lintText('import type { A } from "@/components/./requests/request-form-dialog";\\nexport type B = A;\\n', {
           filePath: path.join(root, "src/components/projects/${SAMPLE}.tsx"),
         })
         .then(([r]) => process.stdout.write(JSON.stringify(r.messages.filter((m) => m.message.includes("Mimari kural ")).map((m) => m.message))));
@@ -459,9 +459,8 @@ describe("VERIFY 1 bulguları (fix-4)", () => {
     await expectForbidden(`src/lib/api/${SAMPLE}.ts`, staticImport("../../../src/components/common/save-notice"), 1);
   });
 
-  it("her gerçek özellik dosyasında diğer özelliklerin hepsi yasak; istisna yalnızca iki bilinen dosya/hedef (F4)", async () => {
+  it("her gerçek özellik dosyasında diğer özelliklerin hepsi yasak; istisna yalnızca bilinen tek dosya/hedef (F4; spec 0010)", async () => {
     const known: Record<string, Record<string, string[]>> = {
-      "src/components/projects/project-detail.tsx": { requests: ["./request-list.tsx"] },
       "src/components/analysis/analysis-workspace.test.tsx": { requests: ["./requests-workspace.tsx"] },
     };
     const files = FEATURES.flatMap((feature) =>

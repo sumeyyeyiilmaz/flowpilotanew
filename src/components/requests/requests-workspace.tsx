@@ -19,7 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { RequestSaveActions } from "@/lib/api/requests";
 import { RequestFormDialog, type RequestFormResult } from "./request-form-dialog";
-import { RequestList } from "./request-list";
+import { RequestList } from "@/components/common/request-list";
 
 type TypeFilter = "all" | RequestType;
 
