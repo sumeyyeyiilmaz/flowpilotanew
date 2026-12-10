@@ -424,3 +424,60 @@ describe("review 3 bulguları (fix-3)", () => {
     expect(result.messages.filter((m) => m.fatal)).toEqual([]);
   });
 });
+
+describe("VERIFY 1 bulguları (fix-4)", () => {
+  it.each([
+    [`src/components/projects/${SAMPLE}.tsx`, "export const m = () => import(`@/components/requests/request-list`);\n"],
+    [`src/lib/domain/${SAMPLE}.ts`, "export const m = () => import(`react`);\n"],
+    [`src/lib/demo/${SAMPLE}.ts`, 'const p = "@/components/common/save-notice";\nexport const m = () => import(p);\n'],
+    [`src/app/${SAMPLE}.tsx`, "export const m = (x: string) => import(`./${x}`);\n"],
+  ])("%s: düz metin olmayan dinamik import yolu → hata (F1)", async (file, code) => {
+    const { ruleIds } = await lint(file, code);
+    expect(ruleIds).toContain("no-restricted-syntax");
+  });
+
+  it(`src/components/projects/${SAMPLE}.tsx: düz metin dinamik import bu kurala takılmaz`, async () => {
+    const { ruleIds } = await lint(`src/components/projects/${SAMPLE}.tsx`, dynamicImport("@/components/common/save-notice"));
+    expect(ruleIds).not.toContain("no-restricted-syntax");
+  });
+
+  it.each(["globalThis.window.alert(\"a\");", "self.localStorage.clear();", "globalThis.self.navigator;"])(
+    `src/lib/domain/${SAMPLE}.ts: %s → hata (F3, kural 2)`,
+    async (code) => {
+      await expectForbidden(`src/lib/domain/${SAMPLE}.ts`, `${code}\nexport {};\n`, 2);
+    }
+  );
+
+  it.each([`src/components/agile/${SAMPLE}.tsx`, `src/components/ui/${SAMPLE}.tsx`, `src/${SAMPLE}.ts`, `src/hooks/${SAMPLE}.ts`])(
+    "%s: localStorage → hata (F4, kural 4 her klasörde)",
+    async (file) => {
+      await expectForbidden(file, 'localStorage.getItem("a");\nexport {};\n', 4);
+    }
+  );
+
+  it(`src/lib/api/${SAMPLE}.ts: ../../../src/components/… → hata (F4, kural 1 çözümlenmiş yol)`, async () => {
+    await expectForbidden(`src/lib/api/${SAMPLE}.ts`, staticImport("../../../src/components/common/save-notice"), 1);
+  });
+
+  it("her gerçek özellik dosyasında diğer özelliklerin hepsi yasak; istisna yalnızca iki bilinen dosya/hedef (F4)", async () => {
+    const known: Record<string, Record<string, string[]>> = {
+      "src/components/projects/project-detail.tsx": { requests: ["./request-list.tsx"] },
+      "src/components/analysis/analysis-workspace.test.tsx": { requests: ["./requests-workspace.tsx"] },
+    };
+    const files = FEATURES.flatMap((feature) =>
+      readdirSync(path.join(ROOT, "src/components", feature), { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && /\.(tsx?|jsx?|mjs)$/.test(entry.name))
+        .map((entry) => ({ feature, file: path.relative(ROOT, path.join(entry.parentPath, entry.name)).split(path.sep).join("/") }))
+    );
+    expect(files.length).toBeGreaterThan(20);
+    for (const { feature, file } of files) {
+      const config = await eslint.calculateConfigForFile(path.join(ROOT, file));
+      const zones: { from: string; except?: string[] }[] = config.rules["import/no-restricted-paths"][1].zones;
+      const actual = Object.fromEntries(zones.map((zone) => [zone.from, zone.except ?? []]));
+      const expected = Object.fromEntries(
+        FEATURES.filter((other) => other !== feature).map((other) => [`./src/components/${other}`, known[file]?.[other] ?? []])
+      );
+      expect(actual, file).toEqual(expected);
+    }
+  });
+});

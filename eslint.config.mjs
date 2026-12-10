@@ -152,13 +152,14 @@ const eslintConfig = defineConfig([
       }, dotDot(2)),
       "no-restricted-globals": [
         "error",
-        ...["window", "document", "localStorage", "sessionStorage", "navigator"].map((name) => ({ name, message: DOMAIN_GLOBAL })),
+        ...["window", "self", "document", "localStorage", "sessionStorage", "navigator"].map((name) => ({ name, message: DOMAIN_GLOBAL })),
       ],
       "no-restricted-properties": [
         "error",
         ...["window", "globalThis"].flatMap((object) =>
           ["localStorage", "sessionStorage", "document", "navigator"].map((property) => ({ object, property, message: DOMAIN_GLOBAL }))
         ),
+        ...["window", "self"].map((property) => ({ object: "globalThis", property, message: DOMAIN_GLOBAL })),
       ],
     },
   },
@@ -183,6 +184,20 @@ const eslintConfig = defineConfig([
   ...FEATURES.map(featureBlock),
   ...EXCEPTIONS.map(exceptionImportBlock),
   ...RESOLVED_PATH_BLOCKS,
+  {
+    // Dinamik import yolu düz metin olmalı: template literal ya da değişkenle yazılan yol iki katmanı da
+    // atlatırdı (VERIFY 1, F1). src'de böyle bir kullanım yok.
+    files: [`src/**/*.${SRC}`],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ImportExpression[source.type!='Literal']",
+          message: "Mimari sınır denetimi (docs/architecture.md): dinamik import yolu düz metin olarak yazılır (template literal ya da değişken yok).",
+        },
+      ],
+    },
+  },
 ]);
 
 export default eslintConfig;

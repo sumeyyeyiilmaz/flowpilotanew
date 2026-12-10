@@ -103,7 +103,8 @@
 - TypeScript `strict` (`tsc --noEmit`, check `typecheck` adımı).
 - ESLint `next/core-web-vitals` + `next/typescript` (check `lint` adımı).
 - Mimari sınırlar (`docs/architecture.md`, yasak bağımlılık 1–4 ve 6): ESLint `no-restricted-imports`,
-  `no-restricted-globals`, `no-restricted-properties` (check `lint` adımı); denetim testi
+  `no-restricted-globals`, `no-restricted-properties`, çözümlenmiş yola göre `import/no-restricted-paths`,
+  düz metin olmayan dinamik import için `no-restricted-syntax` (check `lint` adımı); denetim testi
   `src/architecture-boundaries.test.ts` (check `test` adımı) — spec 0009.
 - Birim + bileşen testleri: Vitest (check `test` adımı, fast + full) — `docs/testing.md`.
 - `next build` (check `build` adımı, yalnızca full).

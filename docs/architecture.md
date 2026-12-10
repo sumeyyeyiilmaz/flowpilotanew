@@ -92,7 +92,8 @@ adımını kırmızıya çevirir; mesaj kural numarasını gösterir. `@/` ve g�
 yasaktır. `.js`/`.jsx`/`.mjs` dosyaları da denetlenir (`src`'de CommonJS `.cjs` yoktur). Test dosyaları (`*.test.*`, `src/test/**`)
 yalnızca kural 4'ten muaftır.
 Hedefi depoda var olan importlar ayrıca gerçek dosyaya çözülerek denetlenir (`import/no-restricted-paths`):
-yazım biçimi ve dinamik `import()` önemsizdir. Lint'te izinli istisnalar yalnızca ikidir, her biri tek
+yazım biçimi ve dinamik `import()` önemsizdir; dinamik import yolu düz metin olmak zorundadır (template literal ya da
+değişken yasak). TypeScript tip ifadesi `import("…")` denetim dışıdır (B-17). Lint'te izinli istisnalar yalnızca ikidir, her biri tek
 dosya ve tek hedef (`eslint.config.mjs`, `EXCEPTIONS`): B-2 (`projects/project-detail.tsx` →
 `requests/request-list`; B-2 kapanınca kaldırılır) ve spec 0006 entegrasyon testi
 (`analysis/analysis-workspace.test.tsx` → `requests/requests-workspace`). Yeni bir özellik klasörü `eslint.config.mjs`
