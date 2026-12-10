@@ -1,6 +1,8 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import { createRequire } from "node:module";
+import path from "node:path";
 
 // Mimari sınırlar — docs/architecture.md "Forbidden dependencies" (spec 0009). Kural 5 review ile
 // uygulanır. Flat config'te aynı kural adını taşıyan sonraki blok öncekini ezer: her blok kendi
@@ -8,8 +10,8 @@ import nextTs from "eslint-config-next/typescript";
 // src/architecture-boundaries.test.ts.
 // Yeni bir özellik klasörü buraya ve denetim testindeki listeye eklenir (test klasörleri sınıflandırır).
 const FEATURES = ["agile", "analysis", "projects", "requests", "dashboard"];
-// .js/.jsx/.mjs/.cjs de denetlenir (tsconfig allowJs).
-const SRC = "{js,jsx,mjs,cjs,ts,tsx}";
+// .js/.jsx/.mjs de denetlenir (tsconfig allowJs); src'de CommonJS (.cjs) yoktur — import eklentisi .cjs'de çalışmaz.
+const SRC = "{js,jsx,mjs,ts,tsx}";
 const TEST_FILES = [`src/**/*.test.${SRC}`, "src/test/**"];
 const rule = (n, text) => `Mimari kural ${n} (docs/architecture.md): ${text}`;
 
@@ -64,7 +66,23 @@ const restrictPaths = (...zones) => [
 ];
 const otherFeatures = (feature, except = {}) =>
   FEATURES.filter((f) => f !== feature).map((f) => ({ from: `./src/components/${f}`, ...(except[f] ? { except: except[f] } : {}), message: CROSS_FEATURE }));
+// TypeScript çözücüsü tsconfig'i varsayılan olarak çalışma klasöründen arar; başka klasörden çalışan
+// ESLint'te (editör, alt klasör) `@/` çözülmez ve bu katman sessizce devre dışı kalırdı. Ayar,
+// eslint-config-next'in kendi çözücü anahtarına mutlak tsconfig yolunu ekler (ayarlar birleşir).
+const nextRequire = createRequire(createRequire(import.meta.url).resolve("eslint-config-next"));
+const RESOLVER_SETTINGS = {
+  files: [`src/**/*.${SRC}`],
+  settings: {
+    "import/resolver": {
+      [nextRequire.resolve("eslint-import-resolver-typescript")]: {
+        alwaysTryTypes: true,
+        project: path.join(import.meta.dirname, "tsconfig.json"),
+      },
+    },
+  },
+};
 const RESOLVED_PATH_BLOCKS = [
+  RESOLVER_SETTINGS,
   {
     files: [`src/lib/**/*.${SRC}`],
     ignores: ["src/lib/domain/**"],
@@ -72,7 +90,8 @@ const RESOLVED_PATH_BLOCKS = [
   },
   {
     files: [`src/lib/domain/**/*.${SRC}`],
-    rules: { "import/no-restricted-paths": restrictPaths({ from: "./src", except: ["./lib/domain"], message: rule(2, "src/lib/domain yalnızca kendi içinden import eder (proje modülü veya paket yok).") }) },
+    // Bütün depo: src dışına çıkan yazımlar (`.//../../../node_modules/…`) ve paketler de yasak.
+    rules: { "import/no-restricted-paths": restrictPaths({ from: ".", except: ["./src/lib/domain"], message: rule(2, "src/lib/domain yalnızca kendi içinden import eder (proje modülü veya paket yok).") }) },
   },
   {
     files: [`src/components/ui/**/*.${SRC}`],

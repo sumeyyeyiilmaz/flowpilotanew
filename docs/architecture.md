@@ -89,7 +89,7 @@ app/ (rotalar, ince) → components/<özellik> → lib/demo (store, reducer, sel
 Kural 1–4 ve 6 ESLint ile otomatik denetlenir (`eslint.config.mjs`, spec 0009): ihlal check'in `lint`
 adımını kırmızıya çevirir; mesaj kural numarasını gösterir. `@/` ve göreli yollar, `import type` ve
 `export … from` da sayılır; yolun ortasında `..` olan yazımlar (`./../x`, `@/lib/../x`) sınır bloklarında
-yasaktır. `.js`/`.jsx`/`.mjs`/`.cjs` dosyaları da denetlenir. Test dosyaları (`*.test.*`, `src/test/**`)
+yasaktır. `.js`/`.jsx`/`.mjs` dosyaları da denetlenir (`src`'de CommonJS `.cjs` yoktur). Test dosyaları (`*.test.*`, `src/test/**`)
 yalnızca kural 4'ten muaftır.
 Hedefi depoda var olan importlar ayrıca gerçek dosyaya çözülerek denetlenir (`import/no-restricted-paths`):
 yazım biçimi ve dinamik `import()` önemsizdir. Lint'te izinli istisnalar yalnızca ikidir, her biri tek

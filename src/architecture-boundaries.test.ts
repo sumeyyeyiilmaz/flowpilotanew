@@ -1,4 +1,6 @@
+import { execFileSync } from "node:child_process";
 import { readdirSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
@@ -384,5 +386,41 @@ describe("ikinci bilinen istisna — analysis-workspace.test.tsx → requests/re
     [`src/components/analysis/${SAMPLE}.tsx`, staticImport("@/components/requests/requests-workspace")],
   ])("%s: istisna başka dosyaya geçmez → hata", async (other, code) => {
     await expectForbidden(other, code, 6);
+  });
+});
+
+describe("review 3 bulguları (fix-3)", () => {
+  it.each([".//../../../node_modules/react/index.js", ".//../../../eslint.config.mjs", "../../../node_modules/zod/index.js"])(
+    `src/lib/domain/${SAMPLE}.ts: %s → hata (src dışı hedef de yasak, kural 2)`,
+    async (source) => {
+      await expectForbidden(`src/lib/domain/${SAMPLE}.ts`, staticImport(source), 2);
+    }
+  );
+
+  it("ESLint başka bir klasörden çalışsa da `@/` gerçek dosyaya çözülür (tsconfig mutlak yolla)", () => {
+    // Çözücü tsconfig'i süreç başına önbelleğe alır; bu yüzden aynı süreçte chdir yetmez, çalışma klasörü
+    // depo dışında olan temiz bir süreç gerekir. Yalnızca çözümlenmiş yol katmanının yakalayabildiği
+    // yazım: `@/components/./requests/…`.
+    const script = `
+      const path = require("node:path");
+      const root = process.argv[1];
+      const { ESLint } = require(require.resolve("eslint", { paths: [root] }));
+      new ESLint({ cwd: root })
+        .lintText('import type { A } from "@/components/./requests/request-list";\\nexport type B = A;\\n', {
+          filePath: path.join(root, "src/components/projects/${SAMPLE}.tsx"),
+        })
+        .then(([r]) => process.stdout.write(JSON.stringify(r.messages.filter((m) => m.message.includes("Mimari kural ")).map((m) => m.message))));
+    `;
+    const out = execFileSync(process.execPath, ["-e", script, ROOT], { cwd: os.tmpdir(), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    const messages: string[] = JSON.parse(out);
+    expect(messages.length).toBeGreaterThan(0);
+    for (const message of messages) expect(message).toMatch(/Mimari kural 6 \(docs\/architecture\.md\): /);
+  });
+
+  it(`src/components/projects/${SAMPLE}.cjs: CommonJS dosyası lint'i çökertmez (src'de .cjs yok; sınır denetimi dışında)`, async () => {
+    const [result] = await eslint.lintText('module.exports = require("@/components/requests/request-list");\n', {
+      filePath: path.join(ROOT, `src/components/projects/${SAMPLE}.cjs`),
+    });
+    expect(result.messages.filter((m) => m.fatal)).toEqual([]);
   });
 });
