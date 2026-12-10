@@ -71,6 +71,9 @@ yazımından bağımsız olarak çözüldüğü dosyaya göre de denetlenir (din
   olarak yasak (CB-2).
 - Hedefi depoda olmayan dinamik `import()` (kalıp kuralları dinamik importu görmez; hedefi var olan
   dinamik import çözümlenmiş yola göre denetlenir) — G3, revizyon 2026-12-10.
+- TypeScript tip ifadesi `import("…")` (ör. `typeof import("./store").x`): spec'in saydığı import
+  biçimlerinden değil, çalışma anında etkisi yok; mevcut iki test meşru biçimde kullanıyor — B-17
+  (VERIFY 1 F2; triage: Sümeyye Yılmaz, 2026-12-10).
 - Numarasız sınırlar: "`lib/api` yalnızca `lib/domain` import eder", "bileşenler `app`'i import
   etmez" — aday; bu spec'te otomatikleşmez — clarify 6.
 - Backend modül sınırları (ADR 0001).
