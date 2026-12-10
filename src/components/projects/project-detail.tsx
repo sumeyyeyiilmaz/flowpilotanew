@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bug, CalendarDays, FileText, Inbox, ListChecks, UserRound, type LucideIcon } from "lucide-react";
 import { ProjectStatusBadge } from "@/components/common/status-badges";
-import { RequestList } from "@/components/requests/request-list";
+import { RequestList } from "@/components/common/request-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getProjectStats, getRequestsByProject } from "@/lib/demo/selectors";
