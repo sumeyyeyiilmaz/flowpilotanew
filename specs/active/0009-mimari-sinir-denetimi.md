@@ -20,7 +20,8 @@ gördüğü davranış, B-2'nin düzeltilmesi, import kuralıyla ifade edilemeye
 ## Changed behavior
 
 Ortak (G2, G3, G6): "import" burada `@/` takma adıyla ya da göreli yolla (`../components/…`) yazılmış
-`import`, yalnızca tip `import type` ve `export … from` biçimlerinin hepsidir; hata mesajı Türkçedir ve
+`import`, yalnızca tip `import type` ve `export … from` biçimlerinin hepsidir; hedefi depoda var olan import,
+yazımından bağımsız olarak çözüldüğü dosyaya göre de denetlenir (dinamik `import()` dahil); hata mesajı Türkçedir ve
 `docs/architecture.md`'deki kural numarasını gösterir. Test dosyası (G7): `**/*.test.ts`,
 `**/*.test.tsx`, `src/test/**`.
 
@@ -36,9 +37,11 @@ Ortak (G2, G3, G6): "import" burada `@/` takma adıyla ya da göreli yolla (`../
   (`localStorage`, `window.localStorage`, `globalThis.localStorage` biçimlerinden herhangi biriyle)
   erişirse check kırmızıdır; test muafiyeti yalnızca bu kural içindir (kural 4; clarify 2, 5; G7).
 - [ ] CB-5 — Bir özellik modülü (`agile`, `analysis`, `projects`, `requests`, `dashboard`) başka bir
-  özellik modülünden import ederse check kırmızıdır; tek izinli istisna `projects/project-detail.tsx`
-  dosyasının `requests/request-list` importudur — `projects` → `requests` yönündeki başka her import
-  (başka dosyadan ya da başka modüle) kırmızıdır (kural 6; clarify 1; G5).
+  özellik modülünden import ederse check kırmızıdır. İzinli istisnalar yalnızca ikidir, her biri tek
+  dosya ve tek hedef: `projects/project-detail.tsx` → `requests/request-list` (B-2) ve spec 0006
+  entegrasyon testi `analysis/analysis-workspace.test.tsx` → `requests/requests-workspace`; bu
+  dosyalardan başka hedefe ya da başka dosyadan aynı hedefe her import kırmızıdır (kural 6; clarify 1;
+  G5; revizyon 2026-12-10).
 - [ ] CB-6 — Her kural için kalıcı bir otomatik denetim vardır: en az bir yasak örnek hata, en az bir
   izinli örnek temiz verir; bir kural kapatılır veya gevşetilirse bu denetim kırmızıdır. Ayrıca
   `src/components` altındaki her klasör ya özellik listesindedir ya da {`common`, `layout`, `ui`}
@@ -66,12 +69,16 @@ Ortak (G2, G3, G6): "import" burada `@/` takma adıyla ya da göreli yolla (`../
   uygulanır — clarify 3.
 - `sessionStorage` (kodda kullanılmıyor) — clarify 5; yalnızca `lib/domain`'de tarayıcı nesnesi
   olarak yasak (CB-2).
-- Dinamik `import()` (kodda kullanılmıyor) — G3.
+- Hedefi depoda olmayan dinamik `import()` (kalıp kuralları dinamik importu görmez; hedefi var olan
+  dinamik import çözümlenmiş yola göre denetlenir) — G3, revizyon 2026-12-10.
 - Numarasız sınırlar: "`lib/api` yalnızca `lib/domain` import eder", "bileşenler `app`'i import
   etmez" — aday; bu spec'te otomatikleşmez — clarify 6.
 - Backend modül sınırları (ADR 0001).
 - Split: önerilmedi — tek yetenek (sınırların otomatik denetimi), 10 ölçüt.
 - Self-critique G1–G7 işlendi; spec onayı: Sümeyye Yılmaz, 2026-12-09.
+- Revizyon (R-10, 2026-12-10, onay: Sümeyye Yılmaz): review 2'de çözümlenmiş yola göre denetim (plan
+  A-1) mevcut bir testteki dinamik importu (spec 0006) ortaya çıkardı; G3'teki "kodda dinamik import
+  yok" varsayımı test dosyaları için yanlıştı. CB-5'e ikinci dar istisna eklendi, G3 düzeltildi.
 
 ## Definition of Done
 - [ ] `scripts/check` green
