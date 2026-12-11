@@ -1,6 +1,6 @@
 # Spec 0013 — Ortak bileşenin özellik modülünde kopyası kalamaz (mini)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0013-plan.md`
 - Self-critique: done
@@ -20,25 +20,25 @@ farklı adla yapılan kopyalar.
 
 ## Changed behavior
 
-- [ ] CB-1 — Ortak alanlardaki (`components/common`, `components/layout`) bir kaynak dosyanın adıyla
+- [x] CB-1 — Ortak alanlardaki (`components/common`, `components/layout`) bir kaynak dosyanın adıyla
   (uzantısız; `.ts`, `.tsx`, `.js`, `.jsx` fark etmez) bir özellik modülünün (`agile`, `analysis`,
   `projects`, `requests`, `dashboard`) herhangi bir alt klasöründe dosya varsa check'in `test` adımı
   kırmızıdır. Örnek: `requests/request-list.tsx` ya da `requests/request-list.ts` geri eklenirse.
-- [ ] CB-2 — Aynı ad bir özellik modülünde klasör olarak (`requests/request-list/index.tsx`) bulunursa
+- [x] CB-2 — Aynı ad bir özellik modülünde klasör olarak (`requests/request-list/index.tsx`) bulunursa
   da kırmızıdır.
-- [ ] CB-3 — Hata mesajı çakışan iki yolu da (ortak dosya ve özellik modülündeki kopya) gösterir.
-- [ ] CB-4 — Ad karşılaştırmasında `.test` eki yok sayılır: özellik modülündeki
+- [x] CB-3 — Hata mesajı çakışan iki yolu da (ortak dosya ve özellik modülündeki kopya) gösterir.
+- [x] CB-4 — Ad karşılaştırmasında `.test` eki yok sayılır: özellik modülündeki
   `request-list.test.tsx` da ortak `request-list` ile çakışma sayılır.
-- [ ] CB-5 — Denetim kasıtlı bozmayla kanıtlanır: özellik modülüne `request-list` adlı dosya eklenince
+- [x] CB-5 — Denetim kasıtlı bozmayla kanıtlanır: özellik modülüne `request-list` adlı dosya eklenince
   test kırmızı, kaldırılınca yeşil.
 
 ## Preserved behavior
 
-- [ ] PB-1 — Bugünkü kodla tam `scripts/check` yeşildir (bugün hiçbir ortak ad özellik modüllerinde
+- [x] PB-1 — Bugünkü kodla tam `scripts/check` yeşildir (bugün hiçbir ortak ad özellik modüllerinde
   tekrar etmiyor — ANALYZE'da tarandı).
-- [ ] PB-2 — Mevcut mimari sınır testleri ve lint kuralları satır değişmeden geçer; uygulama kodu ve
+- [x] PB-2 — Mevcut mimari sınır testleri ve lint kuralları satır değişmeden geçer; uygulama kodu ve
   ekran testleri değişmez.
-- [ ] PB-3 — Ortak alanların kendi aralarındaki (`common` ↔ `layout`) ve `components/ui` ile ad
+- [x] PB-3 — Ortak alanların kendi aralarındaki (`common` ↔ `layout`) ve `components/ui` ile ad
   benzerlikleri denetlenmez (yalnızca ortak alan → özellik modülü yönü).
 
 ## Out of scope
@@ -49,7 +49,16 @@ farklı adla yapılan kopyalar.
 - İstisna listesi: bugün gerek yok; meşru bir ad çakışması ihtiyacı doğarsa spec değişikliğidir.
 
 ## Definition of Done
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
+- [x] Spec moved to `specs/done/` (immutable there)
+
+## Scorecard (fill at ship — honest numbers make the process improvable)
+| Metric | Value |
+|---|---|
+| Spec revisions | 1 (self-critique G1–G5 onaydan önce) |
+| Fix rounds | 0 |
+| Review findings: real / noise / deferred | 0 / 3 (Info) / 0 (1 tur; one-pass CB-5 nedeniyle yok, ayrı VERIFY) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (merge öncesi) |
