@@ -129,7 +129,7 @@ Bilinen sınırlar:
 ## Kurulum ve yerel ortamda çalıştırma
 
 ### Gereksinimler
-- Node.js 20.9.0 veya üzeri
+- Node.js 24 veya üzeri (gereken sürüm depo kökündeki `.nvmrc` dosyasında; nvm kullanıyorsanız `nvm use`)
 - npm
 
 ### Kurulum
