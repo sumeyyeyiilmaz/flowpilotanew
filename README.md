@@ -117,12 +117,13 @@ FlowPilot demo MVP aşamasındadır (sürüm `0.1.0`).
 | Demo veri deposu; doğrulama, şema geçişi, yedekleme ve kurtarma | Tamamlandı |
 | Agile modülü: Product Backlog, sprint planlama, Kanban, Daily Scrum, Burndown ve Velocity | Tamamlandı |
 | Merkezi talep havuzu, gereksinim yönetimi, test yönetimi, hata yönetimi ve izlenebilirlik ekranları | Planlandı |
-| Sunucu tarafında kalıcı veri saklama ve kimlik doğrulama | Planlandı |
+| Sunucu tarafında kalıcı veri saklama (.NET 10 + PostgreSQL): projeler (salt okunur) ve talepler (okuma ve yazma) | Tamamlandı |
+| Diğer kayıtların (analiz, gereksinim, Agile, test ve hata kayıtları) sunucuya taşınması ve kimlik doğrulama | Planlandı |
+| Otomatik testler: Vitest birim ve bileşen testleri, xUnit backend ve PostgreSQL entegrasyon testleri; `scripts/check` ve CI | Tamamlandı |
 
 Bilinen sınırlar:
-- Veriler yalnızca kullanılan tarayıcıda saklanır; farklı tarayıcı veya cihazlar arasında paylaşılmaz.
-- Aynı anda birden fazla sekmede düzenleme yapıldığında son kaydedilen değişiklik geçerli olur.
-- Depoda otomatik test altyapısı bulunmamaktadır.
+- Projeler ve talepler sunucudan okunur (projelerin tarayıcıdaki demo kopyası diğer ekranlarda kullanılmaya devam eder); diğer kayıtlar yalnızca kullanılan tarayıcıda saklanır ve farklı tarayıcı veya cihazlar arasında paylaşılmaz.
+- Aynı kayıt aynı anda birden fazla yerde düzenlendiğinde son kaydedilen değişiklik geçerli olur.
 
 ---
 
