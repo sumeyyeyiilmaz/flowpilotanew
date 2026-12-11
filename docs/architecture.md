@@ -86,7 +86,8 @@ app/ (rotalar, ince) → components/<özellik> → lib/demo (store, reducer, sel
    `components/common/request-list.tsx` — bootstrap'taki `projects` → `requests` istisnası spec 0010 ile
    kapandı). Ortak alanlar (`components/common`, `components/layout`) da hiçbir özellik modülünü import
    etmez — test dosyaları dahil; aksi hâlde ortak alandaki aracı bir dosya bu kuralı dolaylı atlatırdı
-   (spec 0011).
+   (spec 0011). Ortak alana taşınan bir dosyanın özellik modüllerinde aynı adlı kopyası (dosya ya da
+   klasör) kalmaz; `src/architecture-boundaries.test.ts` denetler (spec 0013).
 
 Kural 1–4 ve 6 ESLint ile otomatik denetlenir (`eslint.config.mjs`, spec 0009): ihlal check'in `lint`
 adımını kırmızıya çevirir; mesaj kural numarasını gösterir. `@/` ve göreli yollar, `import type` ve
