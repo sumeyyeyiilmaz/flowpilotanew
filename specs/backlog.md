@@ -14,8 +14,6 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   A decision deferred at bootstrap (its REPORT) uses Source: bootstrap <YYYY-MM-DD>.
 -->
 
-- **B-1** — Node sürümü `package.json` `engines` / `.nvmrc` ile sabitlenmemiş (yalnızca check.conf `requires` ve CI denetliyor) — Source: bootstrap 2026-11-27 — Severity: Low
-  — Recommendation: `engines.node: ">=24"` ve `.nvmrc` (24) ekleyen küçük bir CHANGE — Deferred by: Sümeyye Yılmaz, 2026-11-27, kod/paket değişikliği bootstrap kapsamı dışında (kural 1)
 - **B-5** — Entegrasyon fixture'ının artık temizliği aynı sunucudaki canlı bir koşunun `flowpilot_test_*` veritabanlarını da siler (eşzamanlı koşuda aralıklı kırmızı) — Source: spec 0002, review round 1 (`backend/tests/FlowPilot.IntegrationTests/PostgresFixture.cs:34-40,81`) — Severity: Low
   — Recommendation: veritabanı adına zaman damgası (`flowpilot_test_<yyyyMMddHHmmss>_<guid>`), yalnızca belirli süreden (ör. 1 saat) eski olanları sil — Deferred by: Sümeyye Yılmaz, 2026-12-01, CI'da etkisiz (job başına ayrı servis); yerelde docs/testing.md notu yeterli
 - **B-6** — `AllowedHosts: "localhost"` 127.0.0.1 ve konteyner servis adıyla gelen istekleri reddeder (400) — Source: spec 0002, review round 1 (`backend/src/FlowPilot.Api/appsettings.json:8`) — Severity: Info
@@ -38,3 +36,5 @@ step 7). Nothing lands here without that decision; noise is rejected in the tria
   — Recommendation: ilk alt klasör geldiğinde kalıplar çözümlenmiş yol katmanına bırakılsın ya da modül içi göreli yol tanınsın; geçici çözüm `@/` yazımı — Deferred by: Sümeyye Yılmaz, 2026-12-10, bugün alt klasör yok, etkisi yok
 - **B-19** — `components/common`'a taşınan bir bileşenin özellik modülünde aynı adlı kopyası/yönlendirmesi kalırsa check yeşil (ör. `requests/request-list.tsx` geri eklenirse) — Source: spec 0010, VERIFY round 1 F1 (`src/components/requests/`) — Severity: Low
   — Recommendation: "common'daki bir dosyanın özellik modüllerinde aynı adlı kopyası yok" denetim testi — Deferred by: Sümeyye Yılmaz, 2026-12-10, sınır ihlali değil (kullanan `projects` dosyası lint'te kırmızı); bugün kopya yok
+- **B-21** — README "Mevcut geliştirme aşaması" bölümü "Depoda otomatik test altyapısı bulunmamaktadır." diyor; depoda Vitest, xUnit ve `scripts/check` var (bölümün diğer satırları da eskimiş olabilir) — Source: spec 0012, ANALYZE self-critique G3 (`README.md:125`) — Severity: Info
+  — Recommendation: README'nin durum bölümünü bugünkü depoya göre güncelleyen küçük bir belge CHANGE — Deferred by: Sümeyye Yılmaz, 2026-12-11, spec 0012 kapsamı yalnızca Node gereksinimi
