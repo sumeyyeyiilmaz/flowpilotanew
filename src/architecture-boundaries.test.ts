@@ -557,3 +557,76 @@ describe("kural 6 — ortak alanlar özellik modülü import etmez (spec 0011)",
     }
   });
 });
+
+// Spec 0013 — ortak alana taşınan bir dosyanın özellik modüllerinde aynı adlı kopyası (dosya ya da
+// klasör) kalmaz (B-19). Ad: dosya adından kaynak uzantısı ve ardından `.test` eki atılmış hâli.
+// Yalnızca ortak alan → özellik modülü yönü denetlenir (PB-3).
+const SOURCE_FILE = /\.(tsx?|jsx?|mjs)$/;
+type Entry = { path: string; dir: boolean };
+
+const area = (file: string) => file.split("/")[2];
+const stem = (file: string) => path.posix.basename(file).replace(SOURCE_FILE, "").replace(/\.test$/, "");
+
+function findCopies(entries: Entry[]): string[] {
+  // Aynı adın test ve kaynak dosyası varsa mesajda kaynak dosya gösterilir.
+  const originals = new Map<string, string>();
+  entries
+    .filter((e) => !e.dir && SOURCE_FILE.test(e.path) && SHARED_AREAS.includes(area(e.path)))
+    .sort((a, b) => Number(a.path.includes(".test.")) - Number(b.path.includes(".test.")))
+    .forEach((e) => originals.has(stem(e.path)) || originals.set(stem(e.path), e.path));
+  return entries
+    .filter((e) => FEATURES.includes(area(e.path)) && (e.dir || SOURCE_FILE.test(e.path)))
+    .flatMap((e) => {
+      const original = originals.get(e.dir ? path.posix.basename(e.path) : stem(e.path));
+      return original ? [`${original} ↔ ${e.path}`] : [];
+    });
+}
+
+const entriesUnder = (folder: string): Entry[] =>
+  readdirSync(path.join(ROOT, "src/components", folder), { recursive: true, withFileTypes: true }).map((entry) => ({
+    path: path.relative(ROOT, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"),
+    dir: entry.isDirectory(),
+  }));
+
+describe("ortak bileşenin özellik modülünde kopyası yok (spec 0013)", () => {
+  it("bugünkü ağaçta ortak alanlardaki hiçbir adın özellik modüllerinde kopyası yoktur (CB-1, PB-1)", () => {
+    const entries = [...FEATURES, ...SHARED].flatMap(entriesUnder);
+    const sharedNames = new Set(
+      entries.filter((e) => !e.dir && SOURCE_FILE.test(e.path) && SHARED_AREAS.includes(area(e.path))).map((e) => stem(e.path))
+    );
+    expect(sharedNames.size).toBeGreaterThan(10);
+    expect(findCopies(entries), "ortak dosya ↔ özellik modülündeki kopya").toEqual([]);
+  });
+
+  const shared: Entry[] = [
+    "src/components/common/request-list.tsx",
+    "src/components/common/load-error.test.tsx",
+    "src/components/common/load-error.tsx",
+    "src/components/layout/page-header.tsx",
+  ].map((file) => ({ path: file, dir: false }));
+
+  it.each([
+    ["src/components/requests/request-list.tsx", false, "src/components/common/request-list.tsx"],
+    ["src/components/requests/request-list.ts", false, "src/components/common/request-list.tsx"],
+    ["src/components/agile/sub/request-list.jsx", false, "src/components/common/request-list.tsx"],
+    ["src/components/projects/load-error.mjs", false, "src/components/common/load-error.tsx"],
+    ["src/components/dashboard/page-header.tsx", false, "src/components/layout/page-header.tsx"],
+    ["src/components/requests/request-list", true, "src/components/common/request-list.tsx"],
+    ["src/components/analysis/x/page-header", true, "src/components/layout/page-header.tsx"],
+    ["src/components/requests/request-list.test.tsx", false, "src/components/common/request-list.tsx"],
+  ] as const)("%s (klasör: %s) → kopya, mesaj iki yolu gösterir (CB-1–CB-4)", (file, dir, original) => {
+    expect(findCopies([...shared, { path: file, dir }])).toEqual([`${original} ↔ ${file}`]);
+  });
+
+  it.each([
+    ["src/components/requests/request-list-item.tsx", false],
+    ["src/components/requests/my-request-list.tsx", false],
+    ["src/components/requests/request-list.md", false],
+    ["src/components/requests/request-lists", true],
+    ["src/components/ui/request-list.tsx", false],
+    ["src/components/layout/request-list.tsx", false],
+    ["src/components/common/page-header.tsx", false],
+  ] as const)("%s (klasör: %s) → kopya değil (PB-3)", (file, dir) => {
+    expect(findCopies([...shared, { path: file, dir }])).toEqual([]);
+  });
+});
