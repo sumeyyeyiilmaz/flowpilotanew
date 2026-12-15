@@ -4,7 +4,7 @@
 
 FlowPilot; projeleri, talepleri, analiz çalışmalarını, gereksinimleri ve sprint süreçlerini birbirine bağlı olarak tek bir uygulamada yöneten, Agile odaklı bir proje yönetim sistemidir.
 
-> **Demo sürümü:** Uygulamadaki tüm proje, talep, analiz, ekip ve sprint kayıtları sentetik demo verisidir; gerçek bir kurum, müşteri veya kişiyle ilişkisi yoktur. Veriler yalnızca kullanılan tarayıcıda saklanır. Uygulamaya gerçek veya hassas veri girmeyin.
+> **Demo sürümü:** Uygulamadaki tüm proje, talep, analiz, ekip ve sprint kayıtları sentetik demo verisidir; gerçek bir kurum, müşteri veya kişiyle ilişkisi yoktur. Projeler ve talepler yerel backend'in PostgreSQL veritabanında, diğer kayıtlar yalnızca kullanılan tarayıcıda saklanır. Uygulamaya gerçek veya hassas veri girmeyin.
 
 ---
 
@@ -26,7 +26,7 @@ Zincirin **proje, talep, analiz, gereksinim ve sprint işi** halkaları kullanı
 - **Esnek analiz:** Analiz dokümanını sabit bir şablona bağlamadan, ihtiyaca göre bölüm eklenip çıkarılabilen bir çalışma alanında hazırlamak.
 - **İzlenebilirlik:** Bir sprint işinin hangi talepten, hangi analizden ve hangi gereksinimden geldiğini görebilmek.
 - **Agile teslimat:** Product Backlog, sprint planlama, Kanban, Daily Scrum, Burndown ve Velocity ile teslimatı yönetmek.
-- **Güvenilir demo:** Gerçek veriye ihtiyaç duymadan tarayıcıda çalışan ve kayıtlı veriyi koruyan bir MVP sunmak.
+- **Güvenilir demo:** Gerçek veriye ihtiyaç duymadan yerel ortamda çalışan ve kayıtlı veriyi koruyan bir MVP sunmak.
 
 ---
 
@@ -88,7 +88,7 @@ Bu bölümdeki alanlar henüz geliştirilmemiştir. Menüde yer alan ilgili sayf
 - **İzlenebilirlik görünümü:** talepten hata kaydına kadar zincirin tek ekranda gösterimi (`/izlenebilirlik`) ve gereksinimden doğrudan sprint işi oluşturma.
 - **Genel Bakış** sayfasının demo veri deposundaki kayıtlara bağlanması.
 - Arayüzde **tema değiştirici** (koyu tema stilleri mevcuttur; kullanıcı tarafından seçilememektedir).
-- Sunucu tarafında kalıcı veri saklama, kimlik doğrulama ve yetkilendirme.
+- Analiz, gereksinim, Agile, test ve hata kayıtlarının sunucuya taşınması (projeler ve talepler sunucuda); kimlik doğrulama ve yetkilendirme.
 - İleri seviye Agile özellikleri: sürükle-bırak, kapsam değişikliklerini gösteren Burndown, iş günü takvimi.
 
 ---
@@ -104,8 +104,11 @@ Bu bölümdeki alanlar henüz geliştirilmemiştir. Menüde yer alan ilgili sayf
 | Arayüz bileşenleri | shadcn/ui (Radix UI tabanlı, Nova stili), lucide-react ikonları |
 | Kod denetimi | ESLint 9 (`eslint-config-next`) |
 | Grafikler | Ek kütüphane kullanılmadan, satır içi SVG |
-| Veri katmanı | Tarayıcı içi demo veri deposu (`useSyncExternalStore` ve saf reducer'lar), `localStorage` |
-| Paket yöneticisi | npm |
+| Veri katmanı (frontend) | Projeler ve talepler backend API'sinden (`src/lib/api`); diğer kayıtlar tarayıcı içi demo veri deposunda (`useSyncExternalStore` ve saf reducer'lar, `localStorage`) |
+| Backend | .NET 10 Minimal API (modüler monolit), EF Core + Npgsql |
+| Veritabanı | PostgreSQL 17 (yerelde Docker Compose, `compose.yaml`) |
+| Testler | Vitest + Testing Library (frontend), xUnit v3 (backend; entegrasyon testleri gerçek PostgreSQL'e karşı) |
+| Paket yöneticisi | npm (frontend), NuGet (backend) |
 
 ## Mevcut geliştirme aşaması
 
@@ -132,6 +135,8 @@ Bilinen sınırlar:
 ### Gereksinimler
 - Node.js 24 veya üzeri (gereken sürüm depo kökündeki `.nvmrc` dosyasında; nvm kullanıyorsanız `nvm use`)
 - npm
+- .NET 10 SDK (sürüm `backend/global.json` dosyasında)
+- Docker (PostgreSQL için, `compose.yaml`)
 
 ### Kurulum
 
@@ -147,9 +152,9 @@ npm ci
 npm run dev
 ```
 
-Uygulama http://localhost:3000 adresinde açılır (sunucu yalnızca bu makinenin loopback adresine bağlanır, ağdan erişilmez; `127.0.0.1` mi `[::1]` mi olacağı işletim sistemine bağlıdır — her zaman `http://localhost:3000` kullanın, `docs/security.md`). İlk açılışta sentetik demo verisiyle başlar; yapılan değişiklikler tarayıcıda saklanır. Başlangıç verisine dönmek için sol menünün altındaki **Demo verisini sıfırla** düğmesi kullanılabilir.
+Uygulama http://localhost:3000 adresinde açılır (sunucu yalnızca bu makinenin loopback adresine bağlanır, ağdan erişilmez; `127.0.0.1` mi `[::1]` mi olacağı işletim sistemine bağlıdır — her zaman `http://localhost:3000` kullanın, `docs/security.md`). İlk açılışta sentetik demo verisiyle başlar; projeler ve talepler dışındaki değişiklikler tarayıcıda saklanır. Tarayıcıdaki başlangıç verisine dönmek için sol menünün altındaki **Demo verisini sıfırla** düğmesi kullanılabilir (sunucudaki projeleri ve talepleri etkilemez).
 
-### Backend (Projeler ekranları için)
+### Backend
 
 **Projeler** listesi ve proje detayı proje bilgilerini ve talepleri backend API'sinden okur (spec 0003,
 0006). API çalışmıyorsa bu iki ekran "yüklenemedi" hatası ve **Tekrar dene** düğmesi gösterir.
@@ -174,11 +179,16 @@ API başka bir adresteyse frontend için `FLOWPILOT_API_URL` ortam değişkenini
 ### Kontroller ve production derlemesi
 
 ```bash
-npx tsc --noEmit   # TypeScript tip kontrolü
-npm run lint       # ESLint denetimi
-npm run build      # Production derlemesi
-npm run start      # Derlenmiş uygulamayı çalıştırma
+scripts/check --fast   # Hızlı profil: tip kontrolü, lint, frontend testleri, backend derlemesi ve birim testleri
+scripts/check          # Tam profil: hızlı profil + PostgreSQL entegrasyon testleri ve production derlemesi (FLOWPILOT_TEST_PG gerekir)
+npx tsc --noEmit       # TypeScript tip kontrolü
+npm run lint           # ESLint denetimi
+npm test               # Vitest birim ve bileşen testleri
+npm run build          # Production derlemesi
+npm run start          # Derlenmiş uygulamayı çalıştırma
 ```
+
+Test kurulumu ve `FLOWPILOT_TEST_PG` biçimi için `docs/testing.md`'ye bakın.
 
 ### Proje yapısı
 
@@ -191,13 +201,22 @@ src/
 ├── components/
 │   ├── agile/            Backlog, sprint, Kanban, Daily Scrum ve metrik bileşenleri
 │   ├── analysis/         Analiz çalışma alanı bileşenleri
-│   ├── requests/         Talep listesi ve formları
+│   ├── requests/         Talep formları ve talepler çalışma alanı
 │   ├── projects/         Proje bileşenleri
+│   ├── dashboard/        Genel Bakış kartları
+│   ├── common/           Özellik modüllerinin paylaştığı bileşenler (talep listesi, durum rozetleri, hata ve kayıt bildirimleri)
 │   ├── layout/           Uygulama kabuğu, kayıt durumu ve yedek bileşenleri
 │   └── ui/               shadcn/ui bileşenleri
 ├── lib/
+│   ├── api/              Backend API istemcisi (projeler, talepler)
 │   ├── domain/           Alan modeli (tipler)
 │   └── demo/             Demo veri deposu, reducer'lar, selector'lar, doğrulama,
 │                         şema geçişi, saklama ve sentetik başlangıç verisi
 └── proxy.ts              Bilinmeyen proje adresleri için HTTP 404 yanıtı
+
+backend/
+├── src/FlowPilot.Api/    .NET 10 Minimal API: modüller (Projects, Requests), altyapı (migration, seed)
+└── tests/
+    ├── FlowPilot.UnitTests/         Veritabanısız birim testleri
+    └── FlowPilot.IntegrationTests/  Gerçek PostgreSQL'e karşı entegrasyon testleri
 ```
