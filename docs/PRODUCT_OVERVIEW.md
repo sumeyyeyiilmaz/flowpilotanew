@@ -4,7 +4,7 @@
 
 Bu doküman FlowPilot'un mevcut ürün kapsamını açıklar. Yalnızca uygulamada geliştirilmiş ve kullanılabilir durumdaki özellikler "Mevcut kapsam" altında yer alır; henüz geliştirilmemiş alanlar "Gelecek geliştirmeler" bölümünde ayrıca listelenir.
 
-> **Demo sürümü:** Uygulamadaki tüm proje, talep, analiz, ekip ve sprint kayıtları sentetik demo verisidir; gerçek bir kurum, müşteri veya kişiyle ilişkisi yoktur. Veriler yalnızca kullanılan tarayıcıda saklanır. Uygulamaya gerçek veya hassas veri girilmemelidir.
+> **Demo sürümü:** Uygulamadaki tüm proje, talep, analiz, ekip ve sprint kayıtları sentetik demo verisidir; gerçek bir kurum, müşteri veya kişiyle ilişkisi yoktur. Projeler ve talepler yerel backend'in PostgreSQL veritabanında, diğer kayıtlar yalnızca kullanılan tarayıcıda saklanır. Uygulamaya gerçek veya hassas veri girilmemelidir.
 
 ---
 
@@ -50,7 +50,7 @@ Bu bölümdeki özelliklerin tamamı geliştirilmiş ve kullanılabilir durumdad
 | Proje detayı | Proje özeti, başlangıç ve hedef tarihleri, projeye bağlı talepler. Talepler türe göre filtrelenebilir. |
 | Geçersiz adres yönetimi | Bulunmayan proje adresleri için HTTP 404 yanıtı döner. |
 
-Demo sürümünde projeler sentetik başlangıç verisinden gelir; arayüzden proje oluşturma bulunmamaktadır.
+Demo sürümünde projeler sunucudaki sentetik başlangıç verisinden gelir; arayüzden proje oluşturma bulunmamaktadır.
 
 ### 2.2 Talep Yönetimi
 **Ekranlar:** `/talepler`, `/talepler/analiz`
@@ -147,9 +147,9 @@ Demo sürümünde projeler sentetik başlangıç verisinden gelir; arayüzden pr
 |---|---|
 | Arayüz | Türkçe, mobil ve masaüstü uyumlu arayüz; masaüstünde sabit, mobilde açılır menü. |
 | Genel Bakış | İstatistik kartları, proje ilerlemesi ve son aktiviteler. Bu sayfadaki göstergeler sabit sentetik değerlerdir; demo veri deposuna bağlı değildir. |
-| Veri saklama | Veriler tarayıcının `localStorage` alanında saklanır; sunucu, veritabanı veya harici servis kullanılmaz. |
-| Veri koruma | Okunan veri doğrulanır. Okunamayan veri silinmez ve üzerine yazılmaz; yedeklenir (en fazla üç yedek) ve uygulama kurtarma moduna geçer. Eski şemadaki veri, geçişten önce yedeklenerek güncel şemaya geçirilir. |
-| Veri yönetimi | Mevcut veri ve yedekler indirilebilir; demo verisi kullanıcı onayıyla sıfırlanabilir. Kayıt başarısız olursa kullanıcı açıkça uyarılır ve tekrar kaydetme seçeneği sunulur. |
+| Veri saklama | Projeler ve talepler yerel backend'de (.NET, PostgreSQL) saklanır; analiz, gereksinim, Agile, test ve hata kayıtları tarayıcının `localStorage` alanında saklanır. Harici servis kullanılmaz. |
+| Veri koruma | Tarayıcıda okunan veri doğrulanır. Okunamayan veri silinmez ve üzerine yazılmaz; yedeklenir (en fazla üç yedek) ve uygulama kurtarma moduna geçer. Eski şemadaki veri, geçişten önce yedeklenerek güncel şemaya geçirilir. |
+| Veri yönetimi | Tarayıcıdaki mevcut veri ve yedekler indirilebilir; tarayıcıdaki demo verisi kullanıcı onayıyla sıfırlanabilir (sunucudaki projeler ve talepler etkilenmez). Kayıt başarısız olursa kullanıcı açıkça uyarılır ve tekrar kaydetme seçeneği sunulur. |
 
 ---
 
@@ -165,7 +165,7 @@ Aşağıdaki alanlar **mevcut sürümde bulunmamaktadır.** Menüde yer alan ilg
 | **Hata yönetimi** | Hata kayıtlarının oluşturulduğu ve izlendiği ekran (`/hata-yonetimi`) geliştirilmemiştir. Mevcut hata kayıtları yalnızca sentetik veride bulunur ve "Hata" türündeki sprint işlerine bağlanabilir. |
 | **İzlenebilirlik görünümü** | Talep, analiz, gereksinim, sprint işi, test ve hata kayıtları arasındaki ilişkilerin tek ekranda gösterildiği görünüm (`/izlenebilirlik`) ve gereksinimden doğrudan sprint işi oluşturma geliştirilmemiştir. |
 | **Dış entegrasyonlar** | Uygulama herhangi bir harici sistem veya servisle bağlantı kurmaz; dış entegrasyon bulunmamaktadır. |
-| **Kalıcı altyapı** | Sunucu tarafında kalıcı veri saklama, kimlik doğrulama ve yetkilendirme bulunmamaktadır. |
+| **Kalıcı altyapı** | Analiz, gereksinim, Agile, test ve hata kayıtları henüz sunucuya taşınmamıştır (projeler ve talepler sunucuda); kimlik doğrulama ve yetkilendirme bulunmamaktadır. |
 | **Genel Bakış verisi** | Genel Bakış sayfası demo veri deposundaki kayıtlara bağlı değildir; göstergeler sabit sentetik değerlerdir. |
 | **Tema değiştirici** | Koyu tema stilleri mevcuttur ancak kullanıcı tarafından seçilememektedir. |
 | **İleri seviye Agile** | Kanban'da sürükle-bırak, sprint içi kapsam değişikliklerini gösteren Burndown ve iş günü takvimi bulunmamaktadır. |
@@ -174,10 +174,9 @@ Aşağıdaki alanlar **mevcut sürümde bulunmamaktadır.** Menüde yer alan ilg
 
 ## 4. Bilinen sınırlar
 
-- Veriler yalnızca kullanılan tarayıcıda saklanır; farklı tarayıcı veya cihazlar arasında paylaşılmaz.
-- Aynı anda birden fazla sekmede düzenleme yapıldığında son kaydedilen değişiklik geçerli olur.
+- Projeler ve talepler sunucudan okunur (projelerin tarayıcıdaki demo kopyası diğer ekranlarda kullanılmaya devam eder); diğer kayıtlar yalnızca kullanılan tarayıcıda saklanır ve farklı tarayıcı veya cihazlar arasında paylaşılmaz.
+- Aynı kayıt aynı anda birden fazla yerde düzenlendiğinde son kaydedilen değişiklik geçerli olur.
 - Burndown, sprint içi kapsam değişikliklerini geçmiş günlere yansıtmaz; hafta sonları dahil tüm takvim günlerini sayar.
-- Depoda otomatik test altyapısı bulunmamaktadır.
 
 ---
 
