@@ -1,6 +1,6 @@
 # Spec 0014 — Talep kayıt bildirimi tarayıcı deposunun durumuna bağlı değildir (mini)
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0014-plan.md`
 - Self-critique: done (G1–G4, Sümeyye Yılmaz, 2026-12-17)

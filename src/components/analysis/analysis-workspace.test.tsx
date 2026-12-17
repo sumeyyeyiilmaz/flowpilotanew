@@ -91,6 +91,28 @@ describe("AnalysisWorkspace — sunucuda oluşturulan talep için analiz (AC-6)"
   });
 });
 
+describe("AnalysisWorkspace — depo bozukken kayıt bildirimi (spec 0014, PB-1)", () => {
+  it("depo yazımı başarısızken analiz bildirimi sarı ve tarayıcı uyarısı içerir", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Depolama dolu", "QuotaExceededError");
+    });
+    try {
+      render(<AnalysisWorkspace data={{ kind: "ok", request: serverOnly, project: prj101 }} />);
+      fireEvent.click(screen.getByRole("button", { name: /Yeni analiz/ }));
+      const dialog = screen.getByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText("Başlık"), { target: { value: "Depo bozukken analiz" } });
+      await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Analizi oluştur" })));
+
+      const notice = document.querySelector("[data-saved]") as HTMLElement;
+      expect(notice.getAttribute("data-saved")).toBe("false");
+      expect(notice.textContent).toContain("Yeni analiz oluşturuldu.");
+      expect(notice.textContent).toContain("Ancak değişiklik tarayıcıya kaydedilmedi.");
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+});
+
 describe("AnalysisWorkspace — seçim yalnızca adresi eşitler (review M-1)", () => {
   const tlp001Analyses = seed.analyses.filter((a) => a.requestId === tlp001.id);
 
