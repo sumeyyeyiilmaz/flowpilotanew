@@ -5,12 +5,21 @@ import { useDemoStorageStatus } from "@/lib/demo/store";
 import { cn } from "@/lib/utils";
 
 /**
- * İşlem sonrası bildirim. Kayıt durumu "ok" değilse başarı gibi görünmez;
- * değişikliğin tarayıcıya kaydedilmediğini açıkça belirtir.
+ * İşlem sonrası bildirim. Tarayıcıya kaydedilen kayıtta (varsayılan) kayıt durumu "ok" değilse
+ * başarı gibi görünmez; değişikliğin tarayıcıya kaydedilmediğini açıkça belirtir.
+ * Sunucuya kaydedilen kayıtta (`savedTo="server"`) tarayıcı deposunun durumu dikkate alınmaz (spec 0014).
  */
-export function SaveNotice({ message, onDismiss }: { message: React.ReactNode; onDismiss: () => void }) {
+export function SaveNotice({
+  message,
+  onDismiss,
+  savedTo = "browser",
+}: {
+  message: React.ReactNode;
+  onDismiss: () => void;
+  savedTo?: "browser" | "server";
+}) {
   const status = useDemoStorageStatus();
-  const saved = status.kind === "ok";
+  const saved = savedTo === "server" || status.kind === "ok";
   const Icon = saved ? CheckCircle2 : AlertTriangle;
 
   return (

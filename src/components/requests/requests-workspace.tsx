@@ -123,6 +123,7 @@ export function RequestsWorkspace({ data, actions }: { data: RequestsData; actio
         {notice && (
           <div className="mb-4">
             <SaveNotice
+              savedTo="server"
               onDismiss={() => setNotice(null)}
               message={
                 <>

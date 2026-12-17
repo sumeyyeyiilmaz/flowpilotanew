@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSeedState } from "@/lib/demo/seed";
+import { demoActions } from "@/lib/demo/store";
 import type { Project, WorkRequest } from "@/lib/domain/types";
 import { formatShortDate } from "@/lib/format";
 import { seedRequests } from "@/test/seed-requests";
@@ -12,6 +13,7 @@ const actions = { createRequestAction: vi.fn(), updateRequestAction: vi.fn() };
 const saveActions = { create: actions.createRequestAction, update: actions.updateRequestAction };
 
 const { RequestsWorkspace } = await import("./requests-workspace");
+const { SaveNotice } = await import("@/components/common/save-notice");
 
 const seed = createSeedState();
 const serverProject: Project = { ...seed.projects[0], id: "prj-900", code: "PRJ-900", name: "Yalnızca sunucuda" };
@@ -209,5 +211,101 @@ describe("RequestsWorkspace — kayıt sonrası (AC-7, AC-8, AC-10/G6)", () => {
     fillCreate();
     await act(async () => fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
     expect(JSON.stringify(window.localStorage)).toBe(before);
+  });
+});
+
+describe("RequestsWorkspace — tarayıcı deposu bozukken talep bildirimi (spec 0014)", () => {
+  const WARNING = "Ancak değişiklik tarayıcıya kaydedilmedi.";
+  let restoreStorage: (() => void) | null = null;
+
+  /** Gerçek store'u bozuk depo durumuna getirir (depo yazımı ya da silme başarısız). */
+  function damageStorage(kind: "save-error" | "unavailable") {
+    if (kind === "save-error") {
+      const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("Depolama dolu", "QuotaExceededError");
+      });
+      restoreStorage = () => spy.mockRestore();
+      demoActions.addSection(seed.analyses[0].id, "Depo testi", "text");
+    } else {
+      const spy = vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+        throw new Error("Depolama erişilemiyor");
+      });
+      restoreStorage = () => spy.mockRestore();
+      expect(demoActions.resetDemoData()).toBe(false);
+    }
+  }
+
+  /** Bozar ve durumun gerçekten "ok" olmadığını doğrular. */
+  function breakStorage(kind: "save-error" | "unavailable") {
+    damageStorage(kind);
+    // Ön koşul: tarayıcıya yazan bir bildirim bu durumda sarıdır (sahte yeşile karşı).
+    const probe = render(<SaveNotice message="Deneme" onDismiss={vi.fn()} />);
+    expect(probe.container.querySelector("[data-saved]")!.getAttribute("data-saved")).toBe("false");
+    probe.unmount();
+  }
+
+  function requestNotice() {
+    return screen.getByRole("status").querySelector("[data-saved]") as HTMLElement;
+  }
+
+  function fillCreateForm() {
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Başlık"), { target: { value: "Sunucuda yeni talep" } });
+    fireEvent.change(dialog.getByLabelText("Açıklama"), { target: { value: "Sunucuda yeni talebin açıklaması" } });
+    fireEvent.change(dialog.getByLabelText("Proje"), { target: { value: seed.projects[0].id } });
+    fireEvent.click(dialog.getByRole("radio", { name: /Yeni iş ihtiyacı/ }));
+  }
+
+  async function create() {
+    actions.createRequestAction.mockResolvedValue({ kind: "ok", id: "srv-1", code: "TLP-007" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Yeni talep" })[0]);
+    fillCreateForm();
+    await act(async () => fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
+  }
+
+  afterEach(() => {
+    restoreStorage?.();
+    restoreStorage = null;
+    demoActions.resetDemoData();
+  });
+
+  for (const kind of ["save-error", "unavailable"] as const) {
+    it(`depo '${kind}' iken oluşturma bildirimi yeşil ve uyarısız (CB-1)`, async () => {
+      breakStorage(kind);
+      renderOk(seedRequests);
+      await create();
+
+      expect(requestNotice().getAttribute("data-saved")).toBe("true");
+      expect(requestNotice().textContent).toBe("TLP-007 oluşturuldu.");
+      expect(screen.getByRole("status").textContent).not.toContain(WARNING);
+    });
+
+    it(`depo '${kind}' iken düzenleme bildirimi yeşil ve uyarısız (CB-2)`, async () => {
+      const target = seedRequests[seedRequests.length - 1];
+      actions.updateRequestAction.mockResolvedValue({ kind: "ok", id: target.id, code: target.code });
+      breakStorage(kind);
+      renderOk(seedRequests);
+      fireEvent.click(screen.getByRole("button", { name: `${target.code} ${target.title} talebini düzenle` }));
+      fireEvent.change(within(screen.getByRole("dialog")).getByLabelText("Başlık"), { target: { value: "Güncellenmiş başlık" } });
+      await act(async () => fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
+
+      expect(requestNotice().getAttribute("data-saved")).toBe("true");
+      expect(requestNotice().textContent).toBe(`${target.code} güncellendi.`);
+      expect(screen.getByRole("status").textContent).not.toContain(WARNING);
+    });
+  }
+
+  it("bildirim açıkken depo bozulursa talep bildirimi değişmez (CB-3)", async () => {
+    renderOk(seedRequests);
+    await create();
+    expect(requestNotice().getAttribute("data-saved")).toBe("true");
+
+    act(() => damageStorage("save-error"));
+
+    expect(requestNotice().getAttribute("data-saved")).toBe("true");
+    expect(requestNotice().textContent).toBe("TLP-007 oluşturuldu.");
+    // Ön koşul: depo gerçekten bozuldu — tarayıcıya yazan bildirim sarı.
+    const probe = render(<SaveNotice message="Deneme" onDismiss={vi.fn()} />);
+    expect(probe.container.querySelector("[data-saved]")!.getAttribute("data-saved")).toBe("false");
   });
 });
