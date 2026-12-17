@@ -149,7 +149,7 @@ Demo sürümünde projeler sunucudaki sentetik başlangıç verisinden gelir; ar
 | Genel Bakış | İstatistik kartları, proje ilerlemesi ve son aktiviteler. Bu sayfadaki göstergeler sabit sentetik değerlerdir; demo veri deposuna bağlı değildir. |
 | Veri saklama | Projeler ve talepler yerel backend'de (.NET, PostgreSQL) saklanır; analiz, gereksinim, Agile, test ve hata kayıtları tarayıcının `localStorage` alanında saklanır. Harici servis kullanılmaz. |
 | Veri koruma | Tarayıcıda okunan veri doğrulanır. Okunamayan veri silinmez ve üzerine yazılmaz; yedeklenir (en fazla üç yedek) ve uygulama kurtarma moduna geçer. Eski şemadaki veri, geçişten önce yedeklenerek güncel şemaya geçirilir. |
-| Veri yönetimi | Mevcut veri ve yedekler indirilebilir; demo verisi kullanıcı onayıyla sıfırlanabilir. Kayıt başarısız olursa kullanıcı açıkça uyarılır ve tekrar kaydetme seçeneği sunulur. |
+| Veri yönetimi | Tarayıcıdaki mevcut veri ve yedekler indirilebilir; tarayıcıdaki demo verisi kullanıcı onayıyla sıfırlanabilir (sunucudaki projeler ve talepler etkilenmez). Kayıt başarısız olursa kullanıcı açıkça uyarılır ve tekrar kaydetme seçeneği sunulur. |
 
 ---
 
@@ -175,7 +175,7 @@ Aşağıdaki alanlar **mevcut sürümde bulunmamaktadır.** Menüde yer alan ilg
 ## 4. Bilinen sınırlar
 
 - Projeler ve talepler sunucudan okunur (projelerin tarayıcıdaki demo kopyası diğer ekranlarda kullanılmaya devam eder); diğer kayıtlar yalnızca kullanılan tarayıcıda saklanır ve farklı tarayıcı veya cihazlar arasında paylaşılmaz.
-- Aynı anda birden fazla sekmede düzenleme yapıldığında son kaydedilen değişiklik geçerli olur.
+- Aynı kayıt aynı anda birden fazla yerde düzenlendiğinde son kaydedilen değişiklik geçerli olur.
 - Burndown, sprint içi kapsam değişikliklerini geçmiş günlere yansıtmaz; hafta sonları dahil tüm takvim günlerini sayar.
 
 ---
