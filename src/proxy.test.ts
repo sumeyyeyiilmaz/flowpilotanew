@@ -24,6 +24,19 @@ function callProxy(path: string) {
   return proxy(new NextRequest(`http://localhost${path}`));
 }
 
+/** İsteğin gerçekten geçirildiğini doğrular: 200 ve NextResponse.next() işareti (B-9). */
+function expectPassThrough(response: Response) {
+  expect(response.status).not.toBe(404);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("x-middleware-next")).toBe("1");
+}
+
+/** 404 durumunu ve iç 404 adresine yönlendirmeyi birlikte doğrular (B-9). */
+function expectNotFound(response: Response) {
+  expect(response.status).toBe(404);
+  expect(response.headers.get("x-middleware-rewrite")).toMatch(/\/__flowpilot-bulunamadi$/);
+}
+
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
@@ -37,16 +50,16 @@ afterEach(() => {
 
 describe("proxy — /projeler/:projeId durum kodu", () => {
   it("var olan proje kimliğinde isteği geçirir (404 değil)", async () => {
-    expect((await callProxy("/projeler/prj-101")).status).not.toBe(404);
+    expectPassThrough(await callProxy("/projeler/prj-101"));
   });
 
   it("bilinmeyen proje kimliğinde 404 döndürür", async () => {
-    expect((await callProxy("/projeler/bilinmeyen")).status).toBe(404);
+    expectNotFound(await callProxy("/projeler/bilinmeyen"));
   });
 
   // BUG-001: bozuk yüzde kodlaması decodeURIComponent'te URIError fırlatıyor → HTTP 500.
   it("bozuk yüzde kodlamasında (%E0%A4%A) hata fırlatmadan 404 döndürür", async () => {
-    expect((await callProxy("/projeler/%E0%A4%A")).status).toBe(404);
+    expectNotFound(await callProxy("/projeler/%E0%A4%A"));
   });
 
   it("bozuk yüzde kodlamasında API'ye istek göndermez", async () => {
@@ -58,22 +71,22 @@ describe("proxy — /projeler/:projeId durum kodu", () => {
 describe("proxy — kararın kaynağı API (spec 0003, AC-8, AC-9)", () => {
   it("API'de olup tarayıcı başlangıç verisinde olmayan kimlikte 404 vermez", async () => {
     serveProjects([...seedProjects, { ...seedProjects[0], id: "prj-yeni", code: "PRJ-999" }]);
-    expect((await callProxy("/projeler/prj-yeni")).status).not.toBe(404);
+    expectPassThrough(await callProxy("/projeler/prj-yeni"));
   });
 
   it("başlangıç verisinde olup API'de olmayan kimlikte 404 döndürür", async () => {
     serveProjects([]);
-    expect((await callProxy("/projeler/prj-101")).status).toBe(404);
+    expectNotFound(await callProxy("/projeler/prj-101"));
   });
 
   it("API'ye ulaşılamıyorsa 404 vermez (hata durumunu sayfa gösterir)", async () => {
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
-    expect((await callProxy("/projeler/prj-101")).status).not.toBe(404);
+    expectPassThrough(await callProxy("/projeler/prj-101"));
   });
 
   it("API 5xx döndürürse 404 vermez", async () => {
     fetchMock.mockResolvedValue(new Response("{}", { status: 500 }));
-    expect((await callProxy("/projeler/prj-101")).status).not.toBe(404);
+    expectPassThrough(await callProxy("/projeler/prj-101"));
   });
 
   it("API 10 saniyede yanıt vermezse 404 vermez", async () => {
@@ -86,6 +99,6 @@ describe("proxy — kararın kaynağı API (spec 0003, AC-8, AC-9)", () => {
     );
     const pending = callProxy("/projeler/prj-101");
     await vi.advanceTimersByTimeAsync(API_TIMEOUT_MS);
-    expect((await pending).status).not.toBe(404);
+    expectPassThrough(await pending);
   });
 });
