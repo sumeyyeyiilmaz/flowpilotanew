@@ -24,9 +24,10 @@ function callProxy(path: string) {
   return proxy(new NextRequest(`http://localhost${path}`));
 }
 
-/** İsteğin gerçekten geçirildiğini doğrular: NextResponse.next() işareti, 404 değil (B-9). */
+/** İsteğin gerçekten geçirildiğini doğrular: 200 ve NextResponse.next() işareti (B-9). */
 function expectPassThrough(response: Response) {
   expect(response.status).not.toBe(404);
+  expect(response.status).toBe(200);
   expect(response.headers.get("x-middleware-next")).toBe("1");
 }
 
